@@ -1,0 +1,14 @@
+# local-issues-view の本（mdBook）。作るのは `mdbook build docs`（CI の docs.yml も同じ）。
+[book]
+title = "local-issues-view"
+description = "CEO と AI だけが使うローカルの課題管理（local-issues）の課題と結びを見せる画面"
+language = "ja"
+src = "src"
+
+[build]
+build-dir = "book"
+
+[output.html]
+git-repository-url = "https://github.com/uraitakahito/local-issues-view"
+edit-url-template = "https://github.com/uraitakahito/local-issues-view/edit/main/docs/{path}"
+site-url = "/local-issues-view/"
