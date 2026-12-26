@@ -1,7 +1,7 @@
 //! local-issues-view の server: local-issues の課題と結びを見せる画面を配る所。
 //!
 //! 今あるのは: 設定（[`config`]）・アクセス制御の層（`guard.rs`。断る答えの形は `errors.rs`）・`/healthz`・画面を配るパス
-//! （`/` と見方の `/order`、その script・style・wasm・tab の印。`web.rs`）・画面と一緒に配る物の許しの文（`/licenses/<名>`。`licenses.rs`）・
+//! （`/` と見方の `/order`、結びの織物の `/weave`、その script・style・wasm・tab の印。`web.rs`）・画面と一緒に配る物の許しの文（`/licenses/<名>`。`licenses.rs`）・
 //! 画面が読むパス（`/api/board`。`board.rs`。local-issues の課題の一覧を読んで、芯の計算で画面の形にして返す。呼ぶ所は
 //! `upstream.rs`）。
 //! data は持たない（読んだ答えも控えない）。鍵も token も持たない。

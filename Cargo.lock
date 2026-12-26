@@ -1907,6 +1907,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "local-issues-view-weave"
+version = "0.1.0"
+dependencies = [
+ "js-sys",
+ "local-issues-view-core",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "local_issues_client"
 version = "0.0.0"
 dependencies = [

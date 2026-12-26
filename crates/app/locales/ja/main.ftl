@@ -8,7 +8,6 @@ version = 版 { $version }
 view-chart = 結びの星図
 view-order = 先回りの板
 view-weave = 結びの織物
-view-soon = { $view }（準備中）
 show-done = 済みも出す
 filter = 絞り
 filter-all = すべて

@@ -1,4 +1,5 @@
-//! 画面を配るパス: `/`（HTML。見方の `/order` も同じ物）・`/app.css`・`/boot.js`・`/favicon.svg`・`/screen.js`・`/screen_bg.wasm`。
+//! 画面を配るパス: `/`（HTML。見方の `/order` も同じ物）・`/app.css`・`/boot.js`・`/favicon.svg`・`/screen.js`・`/screen_bg.wasm`、
+//! 結びの織物の `/weave`（HTML）・`/weave.css`・`/weave-boot.js`・`/weave.js`・`/weave_bg.wasm`。
 //! - どれも、決まった Content-Type・`Cache-Control: no-cache`・中身の写しの `ETag`（`If-None-Match` が合えば 304）。
 //! - `Accept-Encoding: gzip` の問いには gzip で返す。アクセス制御の層が断る答えは、そのまま。
 //! - `HEAD` の答えの header は、`GET` と同じ。
@@ -20,7 +21,7 @@ use serde_json::Value;
 use tower::ServiceExt;
 
 /// 配るパスと、その Content-Type。
-const ASSETS: [(&str, &str); 6] = [
+const ASSETS: [(&str, &str); 11] = [
     ("/", "text/html; charset=utf-8"),
     ("/app.css", "text/css; charset=utf-8"),
     ("/boot.js", "text/javascript; charset=utf-8"),
@@ -28,7 +29,16 @@ const ASSETS: [(&str, &str); 6] = [
     ("/favicon.svg", "image/svg+xml"),
     ("/screen.js", "text/javascript; charset=utf-8"),
     ("/screen_bg.wasm", "application/wasm"),
+    // 結びの織物（2 つ目の wasm）。
+    ("/weave", "text/html; charset=utf-8"),
+    ("/weave.css", "text/css; charset=utf-8"),
+    ("/weave-boot.js", "text/javascript; charset=utf-8"),
+    ("/weave.js", "text/javascript; charset=utf-8"),
+    ("/weave_bg.wasm", "application/wasm"),
 ];
+
+/// 入口の HTML（CSP を付ける物）。
+const PAGES: [&str; 2] = ["/", "/weave"];
 
 /// 画面がまだ build されていない時に、代わりに配る物に書いてある字。
 const NOT_BUILT: &str = "画面はまだ build されていません（ci/build-web.sh を流す）";
@@ -118,7 +128,7 @@ async fn 配る道は_決まった_content_type_と_no_cache_と_etag_を付け_
         // CSP は、画面（HTML）にだけ付く。型の推し量りを止める header は、どれにも付く。
         assert_eq!(
             text(&headers, &header::CONTENT_SECURITY_POLICY),
-            (path == "/").then_some(local_issues_view::CSP),
+            PAGES.contains(&path).then_some(local_issues_view::CSP),
             "{path}"
         );
         assert_eq!(
@@ -135,7 +145,8 @@ async fn 配る道は_決まった_content_type_と_no_cache_と_etag_を付け_
 }
 
 #[tokio::test]
-async fn 先回りの板の_order_も入口と同じ_html_を配り_結びの織物の_weave_はまだ無い() {
+async fn 先回りの板の_order_も入口と同じ_html_を配り_結びの織物の_weave_は別の_html_を同じ_csp_で配る()
+ {
     let app = app();
     let (_, root_headers, root) = get(&app, "/").await;
     let (status, headers, body) = get(&app, "/order").await;
@@ -157,7 +168,17 @@ async fn 先回りの板の_order_も入口と同じ_html_を配り_結びの織
         text(&headers, &header::CONTENT_SECURITY_POLICY),
         Some(local_issues_view::CSP)
     );
-    for path in ["/weave", "/order/", "/order/x"] {
+    let (status, headers, weave) = get(&app, "/weave").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_ne!(weave, root);
+    assert_eq!(
+        text(&headers, &header::CONTENT_SECURITY_POLICY),
+        Some(local_issues_view::CSP)
+    );
+    // CSP は wasm を組むことだけを許し、inline の script と style は許さない。
+    assert!(local_issues_view::CSP.contains("'wasm-unsafe-eval'"));
+    assert!(!local_issues_view::CSP.contains("'unsafe-eval'"));
+    for path in ["/weave/", "/weave/x", "/order/", "/order/x"] {
         let (status, _, _) = get(&app, path).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
     }
@@ -204,17 +225,52 @@ async fn if_none_match_が合えば_304_で本文を返さず_合わなければ
 
 #[tokio::test]
 async fn 入口の_html_は_inline_の_script_と_style_を持たず_配る_file_だけを指す() {
-    let (_, _, body) = get(&app(), "/").await;
-    let html = String::from_utf8(body.to_vec()).unwrap();
+    for (page, style, boot, license) in [
+        (
+            "/",
+            "app.css",
+            "boot.js",
+            "local-issues-view-web.third-party.txt",
+        ),
+        (
+            "/weave",
+            "weave.css",
+            "weave-boot.js",
+            "local-issues-view-weave.third-party.txt",
+        ),
+    ] {
+        let (_, _, body) = get(&app(), page).await;
+        let html = String::from_utf8(body.to_vec()).unwrap();
+        only_own_files(&html, style, boot, license);
+    }
+    let (_, _, icon) = get(&app(), "/favicon.svg").await;
+    assert!(icon.starts_with(b"<svg "), "{icon:?}");
+    // 起こす script は、build した画面の JavaScript を読む。
+    let (_, _, boot) = get(&app(), "/boot.js").await;
+    let boot = String::from_utf8(boot.to_vec()).unwrap();
+    assert!(boot.contains("from './screen.js'"), "{boot}");
+    let (_, _, boot) = get(&app(), "/weave-boot.js").await;
+    let boot = String::from_utf8(boot.to_vec()).unwrap();
+    assert!(boot.contains("from './weave.js'"), "{boot}");
+}
+
+/// 入口の HTML `html` が、style `style` と起こす script `boot` と許しの文の一覧 `license` だけを指し、inline の物を持たない。
+fn only_own_files(html: &str, style: &str, boot: &str, license: &str) {
     assert!(html.starts_with("<!doctype html>"), "{html}");
     assert!(html.contains("<title>local-issues-view</title>"), "{html}");
     assert!(html.contains("<canvas"), "{html}");
     assert!(
-        html.contains("<link rel=\"stylesheet\" href=\"app.css\">"),
+        html.contains(&format!("<link rel=\"stylesheet\" href=\"{style}\">")),
         "{html}"
     );
     assert!(
-        html.contains("<script type=\"module\" src=\"boot.js\"></script>"),
+        html.contains(&format!("<script type=\"module\" src=\"{boot}\"></script>")),
+        "{html}"
+    );
+    assert!(
+        html.contains(&format!(
+            "<link rel=\"license\" href=\"licenses/{license}\">"
+        )),
         "{html}"
     );
     // tab の印も、配る file を指す（ブラウザに /favicon.ico を探させない）。
@@ -222,8 +278,6 @@ async fn 入口の_html_は_inline_の_script_と_style_を持たず_配る_file
         html.contains("<link rel=\"icon\" type=\"image/svg+xml\" href=\"favicon.svg\">"),
         "{html}"
     );
-    let (_, _, icon) = get(&app(), "/favicon.svg").await;
-    assert!(icon.starts_with(b"<svg "), "{icon:?}");
     // `<script` は、どれも `src` を持ち、中身が無い。
     let scripts: Vec<&str> = html.split("<script").skip(1).collect();
     assert_eq!(scripts.len(), 1, "{html}");
@@ -236,10 +290,6 @@ async fn 入口の_html_は_inline_の_script_と_style_を持たず_配る_file
     assert!(!html.contains("<style"), "{html}");
     assert!(!html.contains("style="), "{html}");
     assert!(!html.contains(" on"), "{html}");
-    // 起こす script は、build した画面の JavaScript を読む。
-    let (_, _, boot) = get(&app(), "/boot.js").await;
-    let boot = String::from_utf8(boot.to_vec()).unwrap();
-    assert!(boot.contains("from './screen.js'"), "{boot}");
 }
 
 #[tokio::test]
@@ -252,22 +302,28 @@ async fn healthz_は_画面が_build_した物か代わりの物かを答え_配
             "ci/build-web.sh の後の build なのに、代わりの物が埋め込まれている"
         );
     }
-    let (_, _, js) = get(&app, "/screen.js").await;
-    let js = String::from_utf8(js.to_vec()).unwrap();
-    let (_, _, wasm) = get(&app, "/screen_bg.wasm").await;
-    // どちらも、wasm の頭（`\0asm`）で始まる。
-    assert_eq!(&wasm[..4], b"\0asm", "wasm の頭");
-    match kind.as_str() {
-        "placeholder" => {
-            assert!(js.contains(NOT_BUILT), "{js}");
-            assert!(wasm.len() < 1024, "{}", wasm.len());
+    // egui の画面と、結びの織物（2 つ目の wasm。egui を持たないので小さい）。JavaScript の印は、起こす script が呼ぶ名。
+    for (js, wasm, export, at_least) in [
+        ("/screen.js", "/screen_bg.wasm", "WebHandle", 100 * 1024),
+        ("/weave.js", "/weave_bg.wasm", "start", 10 * 1024),
+    ] {
+        let (_, _, js) = get(&app, js).await;
+        let js = String::from_utf8(js.to_vec()).unwrap();
+        let (_, _, wasm) = get(&app, wasm).await;
+        // どちらも、wasm の頭（`\0asm`）で始まる。
+        assert_eq!(&wasm[..4], b"\0asm", "wasm の頭");
+        match kind.as_str() {
+            "placeholder" => {
+                assert!(js.contains(NOT_BUILT), "{js}");
+                assert!(wasm.len() < 1024, "{}", wasm.len());
+            }
+            "built" => {
+                assert!(!js.contains(NOT_BUILT));
+                assert!(js.contains(export), "{export}");
+                assert!(wasm.len() > at_least, "{}", wasm.len());
+            }
+            other => panic!("web の欄は built か placeholder: {other}"),
         }
-        "built" => {
-            assert!(!js.contains(NOT_BUILT));
-            assert!(js.contains("WebHandle"));
-            assert!(wasm.len() > 100 * 1024, "{}", wasm.len());
-        }
-        other => panic!("web の欄は built か placeholder: {other}"),
     }
 }
 
@@ -314,7 +370,7 @@ async fn accept_encoding_gzip_の問いには_配る_file_を_gzip_で返し_無
             );
             assert_eq!(
                 text(&headers, &header::CONTENT_SECURITY_POLICY),
-                (path == "/").then_some(local_issues_view::CSP),
+                PAGES.contains(&path).then_some(local_issues_view::CSP),
                 "{path}"
             );
             assert!(

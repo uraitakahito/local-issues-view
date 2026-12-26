@@ -1,11 +1,11 @@
-//! 画面の URL の引数（3 つの見方が同じ名で使う）。
+//! 画面の URL の引数（3 つの見方が同じ名で使う。egui の画面 `crates/app` と、結びの織物 `crates/weave` の両方が読む）。
 //!
 //! - `issue`: 選んだ課題の番号（`local-12`）。`local-<数>` の形でなければ、無いのと同じ。
 //! - `done`: `1` なら、済みの課題も出す。
 //! - `only`: 絞り（`raised`・`waiting`・`outside`。無ければ、すべて）。[`Only`]。
 //!
 //! ほかの引数と、知らない値は読まず、URL を組み直す時に落とす。
-use local_issues_view_core::board::{Board, BoardIssue, PeerKind, Status};
+use crate::board::{Board, BoardIssue, PeerKind, Status};
 
 /// URL の引数。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -76,6 +76,11 @@ impl Query {
             }
         }
         query
+    }
+
+    /// `issue` を出すか（済みは `done` の時だけ、絞りから外れた課題は出さない）。
+    pub fn shows(&self, issue: &BoardIssue) -> bool {
+        (self.done || issue.status != Status::Done) && self.only.keeps(issue)
     }
 
     /// 選んだ課題が隠れていれば、見えるようにする: 済みなら済みも出し、絞りから外れていれば絞りを外す（すべて）。
@@ -151,7 +156,7 @@ mod tests {
 
     #[test]
     fn 選んだ課題が隠れていれば_済みと絞りを替えて見えるようにする() {
-        use local_issues_view_core::board::{BoardLink, LinkKind};
+        use crate::board::{BoardLink, LinkKind};
         let issue = |n: u32, status: Status, external: bool| BoardIssue {
             key: format!("local-{n}"),
             title: String::new(),

@@ -1,7 +1,9 @@
-//! build した画面（`web/screen.js` と `web/screen_bg.wasm`。`ci/build-web.sh` が置く）を、server に埋め込む支度。
+//! build した 2 つの画面（egui の画面の `web/screen.js` と `web/screen_bg.wasm`、結びの織物の `web/weave.js` と
+//! `web/weave_bg.wasm`。`ci/build-web.sh` が置く）を、server に埋め込む支度。
 //!
-//! 2 つとも在れば、それを `OUT_DIR` に写す。無ければ、代わりの物（画面がまだ build されていないことを書いた小さな
-//! JavaScript と、中身の無い wasm）を `OUT_DIR` に書く。だから `cargo test`・`cargo clippy` は、wasm の道具が無くても通る。
+//! 4 つとも在れば、それを `OUT_DIR` に写す。1 つでも無ければ、4 つとも代わりの物（画面がまだ build されていないことを書いた
+//! 小さな JavaScript と、中身の無い wasm）を `OUT_DIR` に書く（片方だけ build した物を、build した物と見せない）。
+//! だから `cargo test`・`cargo clippy` は、wasm の道具が無くても通る。
 //! どちらを埋め込んだかは、環境変数 `LOCAL_ISSUES_VIEW_WEB`（`built`・`placeholder`）で server に渡す（`/healthz` の `web` の欄）。
 // build の時に 1 度動く同期の道具（async の中ではないので、糸を塞いでも困らない）。
 #![allow(clippy::disallowed_methods)]
@@ -12,11 +14,20 @@ use std::{env, fs};
 /// 代わりの物に書く字。
 const NOT_BUILT: &str = "画面はまだ build されていません（ci/build-web.sh を流す）";
 
+/// 埋め込む file と、無い時の代わりの物（2 つの wasm の代わりの物は、名付きの節の名で分ける。中身が同じだと `ETag` も同じになる）。
+const FILES: [(&str, fn() -> Vec<u8>); 4] = [
+    ("screen.js", || placeholder_js().into_bytes()),
+    ("screen_bg.wasm", || placeholder_wasm(b"local-issues-view")),
+    ("weave.js", || placeholder_weave_js().into_bytes()),
+    ("weave_bg.wasm", || {
+        placeholder_wasm(b"local-issues-view-weave")
+    }),
+];
+
 fn main() {
     let web = Path::new(&env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR")).join("web");
     let out = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
-    let (js, wasm) = (web.join("screen.js"), web.join("screen_bg.wasm"));
-    let built = js.is_file() && wasm.is_file();
+    let built = FILES.iter().all(|(name, _)| web.join(name).is_file());
 
     // `web/` が出来た・変わった時に、埋め込む物を取り直す（`ci/build-web.sh` の後の build が、前の代わりの物を使い続けない）。
     // cargo は、名指した path が無いと、build のたびに「変わった」と見て、この crate を作り直す。だから `web/` が
@@ -28,12 +39,14 @@ fn main() {
     } else {
         println!("cargo:rerun-if-changed=.");
     }
-    if built {
-        fs::copy(&js, out.join("screen.js")).expect("screen.js を写す");
-        fs::copy(&wasm, out.join("screen_bg.wasm")).expect("screen_bg.wasm を写す");
-    } else {
-        fs::write(out.join("screen.js"), placeholder_js()).expect("screen.js を書く");
-        fs::write(out.join("screen_bg.wasm"), placeholder_wasm()).expect("screen_bg.wasm を書く");
+    for (name, placeholder) in FILES {
+        if built {
+            fs::copy(web.join(name), out.join(name))
+                .unwrap_or_else(|e| panic!("{name} を写す: {e}"));
+        } else {
+            fs::write(out.join(name), placeholder())
+                .unwrap_or_else(|e| panic!("{name} を書く: {e}"));
+        }
     }
     println!(
         "cargo:rustc-env=LOCAL_ISSUES_VIEW_WEB={}",
@@ -52,9 +65,19 @@ fn placeholder_js() -> String {
     )
 }
 
+/// 結びの織物の代わりの JavaScript。`weave-boot.js` が呼ぶ形（既定の `init` と `start`）だけを持ち、呼ばれたら訳を投げる。
+fn placeholder_weave_js() -> String {
+    format!(
+        "// {NOT_BUILT}。\n\
+         // これは、build した結びの織物の代わりに、server に埋め込まれた物。\n\
+         const message = '{NOT_BUILT}';\n\
+         export default async function init() {{\n  throw new Error(message);\n}}\n\
+         export function start() {{\n  throw new Error(message);\n}}\n"
+    )
+}
+
 /// 代わりの wasm。頭（`\0asm` と版）と、訳を書いた名付きの節（custom section）だけの、中身の無い module。
-fn placeholder_wasm() -> Vec<u8> {
-    let name = b"local-issues-view";
+fn placeholder_wasm(name: &[u8]) -> Vec<u8> {
     let mut section = leb128(name.len());
     section.extend_from_slice(name);
     section.extend_from_slice(NOT_BUILT.as_bytes());

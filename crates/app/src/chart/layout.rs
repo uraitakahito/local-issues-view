@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
 use egui::{Pos2, Rect, Vec2, pos2, vec2};
-use local_issues_view_core::board::{Board, LinkKind, PeerKind, Status};
+use local_issues_view_core::board::{Board, LinkKind, PeerKind};
 
 use crate::query::Query;
 
@@ -109,10 +109,7 @@ pub fn bezier(start: Pos2, control: Pos2, end: Pos2, steps: usize) -> Vec<Pos2> 
 /// 出す課題（`board.issues` の番号。並びのまま）。済みは `query.done` の時だけ、ほかは絞り（`query.only`）に合う物だけ。
 pub fn visible(board: &Board, query: &Query) -> Vec<usize> {
     (0..board.issues.len())
-        .filter(|&i| {
-            let issue = &board.issues[i];
-            (query.done || issue.status != Status::Done) && query.only.keeps(issue)
-        })
+        .filter(|&i| query.shows(&board.issues[i]))
         .collect()
 }
 
@@ -261,7 +258,9 @@ pub fn short(text: &str, max: usize) -> String {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use local_issues_view_core::board::{BoardIssue, BoardLink, Peer, Raised, Wait, WaitKind};
+    use local_issues_view_core::board::{
+        BoardIssue, BoardLink, Peer, Raised, Status, Wait, WaitKind,
+    };
 
     use crate::query::Only;
 

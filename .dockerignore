@@ -3,7 +3,7 @@
 *
 !.cargo
 !Cargo.toml
-# workspace の member（crates/server・crates/core・crates/app）。
+# workspace の member（crates/server・crates/core・crates/app・crates/weave）。
 !crates
 !Cargo.lock
 !clippy.toml

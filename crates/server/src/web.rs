@@ -1,8 +1,11 @@
-//! 画面を配るパス: `/`（HTML）・`/app.css`・`/boot.js`・`/favicon.svg`・`/screen.js`・`/screen_bg.wasm`。入口の HTML は、
-//! 見方の path（[`VIEWS`]。今は先回りの板の `/order`）でも同じ物を配る（画面が path を読んで見方を決める）。
+//! 画面を配るパス: egui の画面の `/`（HTML）・`/app.css`・`/boot.js`・`/screen.js`・`/screen_bg.wasm`、結びの織物の
+//! `/weave`（HTML）・`/weave.css`・`/weave-boot.js`・`/weave.js`・`/weave_bg.wasm`、どちらも使う tab の印 `/favicon.svg`。
+//! egui の画面の入口の HTML は、見方の path（[`VIEWS`]。先回りの板の `/order`）でも同じ物を配る（画面が path を読んで見方を決める）。
+//! 結びの織物は別の wasm（`crates/weave`）なので、入口も別の HTML。
 //!
-//! 配る file は、binary に埋め込む。HTML・CSS・起こす script・tab の印は `web-src/` の物。`screen.js` と `screen_bg.wasm` は、
-//! 画面の crate を build した物（`ci/build-web.sh` が `web/` に置く）で、無ければ `build.rs` が代わりの物を用意する（[`KIND`]）。
+//! 配る file は、binary に埋め込む。HTML・CSS・起こす script・tab の印は `web-src/` の物。`screen.js`・`screen_bg.wasm`・`weave.js`・
+//! `weave_bg.wasm` は、画面の crate を build した物（`ci/build-web.sh` が `web/` に置く）で、無ければ `build.rs` が代わりの物を
+//! 用意する（[`KIND`]）。
 //! どれも `Cache-Control: no-cache` と、中身の写し（SHA-256 の頭）の `ETag` を付け、`If-None-Match` が合えば 304 で返す
 //! （ブラウザは毎回確かめ、変わっていなければ本文を取り直さない）。
 use std::sync::LazyLock;
@@ -25,7 +28,7 @@ pub(crate) struct Asset {
 }
 
 /// 配る file。
-pub(crate) const ASSETS: [Asset; 6] = [
+pub(crate) const ASSETS: [Asset; 11] = [
     Asset {
         path: "/",
         content_type: "text/html; charset=utf-8",
@@ -58,13 +61,39 @@ pub(crate) const ASSETS: [Asset; 6] = [
         content_type: "application/wasm",
         body: include_bytes!(concat!(env!("OUT_DIR"), "/screen_bg.wasm")),
     },
+    // 結びの織物（別の wasm）。
+    Asset {
+        path: "/weave",
+        content_type: "text/html; charset=utf-8",
+        body: include_bytes!("../web-src/weave.html"),
+    },
+    Asset {
+        path: "/weave.css",
+        content_type: "text/css; charset=utf-8",
+        body: include_bytes!("../web-src/weave.css"),
+    },
+    Asset {
+        path: "/weave-boot.js",
+        content_type: "text/javascript; charset=utf-8",
+        body: include_bytes!("../web-src/weave-boot.js"),
+    },
+    Asset {
+        path: "/weave.js",
+        content_type: "text/javascript; charset=utf-8",
+        body: include_bytes!(concat!(env!("OUT_DIR"), "/weave.js")),
+    },
+    Asset {
+        path: "/weave_bg.wasm",
+        content_type: "application/wasm",
+        body: include_bytes!(concat!(env!("OUT_DIR"), "/weave_bg.wasm")),
+    },
 ];
 
-/// 入口の HTML（[`ASSETS`] の初め）を、`/` のほかにも配る見方の path。結びの織物（`/weave`）は、足すまで無い（404）。
+/// egui の画面の入口の HTML（[`ASSETS`] の初め）を、`/` のほかにも配る見方の path。結びの織物（`/weave`）は、自分の HTML を持つ。
 pub(crate) const VIEWS: [&str; 1] = ["/order"];
 
 /// 配る file ごとの `ETag`（[`ASSETS`] と同じ並び。初めて要る時に 1 度だけ量る）。
-static ETAGS: LazyLock<[HeaderValue; 6]> = LazyLock::new(|| {
+static ETAGS: LazyLock<[HeaderValue; 11]> = LazyLock::new(|| {
     ASSETS.map(|asset| HeaderValue::from_str(&etag(asset.body)).expect("ETag は header に書ける字"))
 });
 

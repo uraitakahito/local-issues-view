@@ -1,0 +1,331 @@
+/* 結びの織物（/weave）の style。糸と結び目は canvas（WebGL2。crates/weave/src/gl.rs）、字は HTML（crates/weave/src/page.rs）。
+   地は紫の夜（結びの星図と分ける）。--night は crates/weave/src/paint.rs の NIGHT と同じ色。暗い地だけ（OS の明暗には合わせない）。
+   字の置き場所の数（糸の間・名の幅・上の帯の高さ）は crates/weave/src/loom.rs が決め、要素の top・left・width・height に置く。 */
+:root {
+  --night: #120a1f;
+  --panel: #1a1229;
+  --line: #3a2c55;
+  --fg: #ece6f7;
+  --mute: #a99cc4;
+  --accent: #9cc4ff;
+  --raised: #f0f0ff;
+  --waiting: #f59e3c;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--night);
+  color: var(--fg);
+  font: 14px/1.5 system-ui, sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* 上の帯。 */
+#band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+#band .name {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+#band .version,
+.mute {
+  color: var(--mute);
+}
+
+#band .views {
+  display: flex;
+  gap: 4px;
+}
+
+#band .view {
+  padding: 3px 8px;
+  border-radius: 4px;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+#band a.view:hover {
+  background: var(--line);
+}
+
+#band .view.current {
+  color: var(--fg);
+  background: var(--line);
+}
+
+#band .done {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#band button.only {
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+#band button.only[aria-pressed="true"] {
+  background: var(--line);
+  border-color: var(--mute);
+}
+
+#band .stale {
+  color: var(--waiting);
+}
+
+/* 織物と右の板。 */
+#main {
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+}
+
+#loom {
+  flex: 1 1 auto;
+  overflow: auto;
+  position: relative;
+}
+
+#cloth {
+  position: relative;
+}
+
+#screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+}
+
+#rows,
+#columns,
+#counts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 横の糸の名（左。canvas の糸は名の右から始まる）。 */
+.row {
+  position: absolute;
+  left: 0;
+  width: 272px;
+  padding: 0 8px 0 14px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: text;
+}
+
+.row .key {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.row .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row.raised .title {
+  color: var(--raised);
+  font-weight: 600;
+}
+
+.row.done .title {
+  color: var(--mute);
+}
+
+.row:hover,
+.row:focus-visible {
+  background: rgb(156 196 255 / 0.08);
+  outline: none;
+}
+
+.row.selected {
+  background: rgb(156 196 255 / 0.16);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.row.near .title {
+  color: var(--fg);
+}
+
+/* 縦の糸の名（上の帯に斜めに）と、糸の下の数。 */
+.column {
+  position: absolute;
+  transform: rotate(-50deg);
+  transform-origin: 0 100%;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.column a {
+  text-decoration: none;
+}
+
+.column a:hover {
+  text-decoration: underline;
+}
+
+.column.near {
+  font-weight: 600;
+}
+
+.count {
+  position: absolute;
+  transform: translateX(-50%);
+  color: var(--mute);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 読んでいる・読めない・出す課題が無い時の字。 */
+#note {
+  position: absolute;
+  top: 40%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  color: var(--mute);
+}
+
+/* 右の板。 */
+#detail {
+  flex: none;
+  width: 260px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  overflow: auto;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+
+#detail h2 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+#detail h2.key {
+  color: var(--accent);
+}
+
+#detail h3 {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+#detail p {
+  margin: 4px 0;
+}
+
+#detail .title {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+#detail .raised {
+  color: var(--raised);
+}
+
+#detail .wait {
+  color: var(--waiting);
+}
+
+#detail .links {
+  margin: 0;
+  padding-left: 16px;
+}
+
+#detail a {
+  color: var(--accent);
+}
+
+#detail button.close {
+  margin-top: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.small {
+  font-size: 11px;
+}
+
+/* 下の帯: 凡例と、許しの文への link。 */
+#foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--mute);
+}
+
+#legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex: 1 1 auto;
+}
+
+#legend .mark {
+  margin-right: 4px;
+}
+
+#licenses {
+  color: var(--mute);
+  opacity: 0.7;
+}
+
+/* 起こせなかった時の訳（weave-boot.js が書く）。 */
+#message {
+  position: absolute;
+  top: 40%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0 24px;
+  text-align: center;
+}

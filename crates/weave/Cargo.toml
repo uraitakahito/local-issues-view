@@ -1,0 +1,65 @@
+# local-issues-view の結びの織物（案 3。/weave）。egui を使わず、WebAssembly にして server（crates/server）が配る、2 つ目の wasm。
+# 横の糸がローカルの課題（/api/board の並び）、縦の糸がローカルでない相手（外の課題と t- の課題）、交わる所の結び目が結び。
+# 糸と結び目は WebGL2 で直に描き（GLSL ES 3.00 の shader。src/gl.rs・src/weave.vert・src/weave.frag）、字（上の帯・糸の名・
+# 右の板）は canvas の上に置く HTML（src/page.rs）。だから字を選べて、ブラウザの検索で引ける。
+# 並べる計算（src/loom.rs）・描く物の一覧（src/paint.rs）・画面の状態（src/state.rs）・字（src/words.rs）は、native でも
+# build・test できる。ブラウザに触る所（src/web.rs・src/page.rs・src/gl.rs）は wasm の時だけ。
+[package]
+name = "local-issues-view-weave"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+# cdylib は wasm（wasm-bindgen に渡す物）、rlib は native の試験。
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# 画面の名と版・/api/board の答えの型（Board）と誤りの答え（Problem）・URL の引数（Query）。egui の画面と同じ物。
+local-issues-view-core = { path = "../core" }
+# /api/board の答えと、誤りの答えを読む。
+serde_json = "1"
+
+# ブラウザに出す時だけ要る物（版は egui の画面が引いている物と同じ。Cargo.lock に在る物だけを使う）。
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# wasm の入口（JavaScript から呼ぶ `start`）と、ブラウザの fetch の答えを待つ所。
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+# fetch の答えの本文（ArrayBuffer）を、bytes に写す。
+js-sys = "0.3"
+# HTML を組む所（Document・Element・HtmlElement・HtmlInputElement・Node・DomStringMap・CssStyleDeclaration・Selection）・
+# 出来事（Event・UiEvent・MouseEvent・KeyboardEvent・EventTarget）・誤りを console に出す（console）・ブラウザの言葉（Navigator）・URL と履歴（Location・History）・
+# 同じ源の /api/board を読む fetch（Response）・canvas と WebGL2（HtmlCanvasElement・WebGl2RenderingContext ほか）。
+web-sys = { version = "0.3", features = [
+  "CssStyleDeclaration",
+  "Document",
+  "DomStringMap",
+  "Element",
+  "Event",
+  "EventTarget",
+  "HtmlCanvasElement",
+  "HtmlElement",
+  "HtmlInputElement",
+  "KeyboardEvent",
+  "Location",
+  "History",
+  "MouseEvent",
+  "Navigator",
+  "Node",
+  "Response",
+  "Selection",
+  "WebGl2RenderingContext",
+  "WebGlBuffer",
+  "WebGlProgram",
+  "WebGlShader",
+  "WebGlUniformLocation",
+  "WebGlVertexArrayObject",
+  "Window",
+  "UiEvent",
+  "console",
+] }
+
+[lints.clippy]
+await_holding_lock = "deny"
