@@ -349,8 +349,8 @@ fn 上の帯の見方の名を押すと_url_の引数をそのままに見方を
         harness
             .get_by_label("結びの織物")
             .accesskit_node()
-            .is_selected(),
-        Some(false)
+            .toggled(),
+        Some(Toggled::False)
     );
     harness.get_by_label("結びの星図").click();
     harness.run();

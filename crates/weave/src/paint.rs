@@ -174,10 +174,12 @@ pub fn paint(board: &Board, loom: &Loom, selected: Option<usize>) -> Vec<f32> {
     let lit_row = |row: usize| selected == Some(row) || near_rows.contains(&row);
     let lit_column = |column: usize| near_columns.contains(&column);
     // 選びが在る時の、明るくする物と沈める物の掛け目。
-    let weight = |lit: bool| match (selected, lit) {
-        (None, _) => 1.0,
-        (Some(_), true) => 1.6,
-        (Some(_), false) => 0.45,
+    let weight = |lit: bool| -> f32 {
+        match (selected, lit) {
+            (None, _) => 1.0,
+            (Some(_), true) => 1.6,
+            (Some(_), false) => 0.45,
+        }
     };
     let top = crate::loom::HEAD - 12.0;
     let bottom = loom.height - crate::loom::FOOT + 12.0;

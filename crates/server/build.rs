@@ -14,8 +14,11 @@ use std::{env, fs};
 /// 代わりの物に書く字。
 const NOT_BUILT: &str = "画面はまだ build されていません（ci/build-web.sh を流す）";
 
+/// 無い時の代わりの物を作る関数。
+type Placeholder = fn() -> Vec<u8>;
+
 /// 埋め込む file と、無い時の代わりの物（2 つの wasm の代わりの物は、名付きの節の名で分ける。中身が同じだと `ETag` も同じになる）。
-const FILES: [(&str, fn() -> Vec<u8>); 4] = [
+const FILES: [(&str, Placeholder); 4] = [
     ("screen.js", || placeholder_js().into_bytes()),
     ("screen_bg.wasm", || placeholder_wasm(b"local-issues-view")),
     ("weave.js", || placeholder_weave_js().into_bytes()),
