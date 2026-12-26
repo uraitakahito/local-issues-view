@@ -1,10 +1,14 @@
 # CEO と AI だけが使うローカルの課題管理（local-issues）の課題と結びを見せる画面と、それを配るサーバー（local-issues-view-server）。
 # server は crates/server、画面（egui。WebAssembly にして server が配る）は crates/app、
-# server と画面の両方が使う物（画面の名と版・画面に出す字）は crates/core。
-# データは local-issues の API から読むだけ（今の段（骨）では、まだ呼ばない。呼ぶ所は、見方を足す段で足す）。
+# server と画面の両方が使う物（画面の名と版・画面に出す字・答えの型）は crates/core。
+# データは local-issues の API から読むだけ（server が crates/local-issues-client で呼ぶ。定義から ci/gen.sh が作った crate）。
 [workspace]
-members = ["crates/server", "crates/core", "crates/app"]
+members = ["crates/server", "crates/core", "crates/app", "crates/local-issues-client"]
 resolver = "3"
+# 生成した crate は手で直さないので、既定の cargo の命令（clippy・test）からは外す。
+# その中の、定義の例から作った試験（protocol の試験）は、CI が `cargo test --locked -p local_issues_client` で流す。
+# fmt は生成器が整えた物を、CI の `cargo fmt --all --check` が見る（ci/gen.sh は rust-toolchain.toml の rustfmt で整える）。
+default-members = ["crates/server", "crates/core", "crates/app"]
 
 [workspace.package]
 # 版はここだけに書く（上げ方は docs/src/release.md）。

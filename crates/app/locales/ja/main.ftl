@@ -18,5 +18,9 @@ list-separator = ・
 
 # 呼ぶ先を読めない（server が答えに書く訳）
 upstream-slow = 時間内に答えがありません
+upstream-unreachable = つながりません
+upstream-unreadable = 答えを読めません
 upstream-returned = { $status } が返りました
+upstream-next-page = 続きを断られました（{ $detail }）
+upstream-endless = 続きが終わりません（{ $pages } ページで止めました）
 upstream-failed = { $service } に聞けません（{ $why }）。少し待ってから読み直してください

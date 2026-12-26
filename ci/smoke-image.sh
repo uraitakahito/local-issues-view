@@ -2,6 +2,7 @@
 # image が、空の image の中で起き、/healthz に答え（埋め込んだ画面が build した物で）、外の Host と browser からの書き込みを断り、
 # 入口の HTML が CSP の決まりどおりに出て、画面の wasm が本物で、画面と一緒に配る物の許しの文が /licenses/ で読めて、
 # 止める合図で自分から終わり、起こし直しても答えるかを見る。
+# local-issues には聞かない（呼ぶ先は起こさないので、/api は見ない。/api はブラウザの試験と server の試験で見る）。
 # 使い方: ci/smoke-image.sh <image>
 # container の名は smoke-local-issues-view で始める（動いている local-issues-view の設定の守りの match（--name local-issues-view など）に当てないため）。
 # 手元で流す時は、名と port を SMOKE_NAME・SMOKE_PORT で替えられる（既定は smoke-local-issues-view と 18823。
@@ -109,7 +110,7 @@ jq -e '.status == "ok" and .web == "built"' "$tmp/healthz.json" >/dev/null
 # 起きた時の行に、版と待ち受ける所が出る（grep -q に pipe でつながない: grep が先に終わると、書く側が SIGPIPE で落ちる）。
 logs=$(mktemp)
 docker logs "$name" >"$logs" 2>&1
-grep -q "local-issues-view .* listen=0.0.0.0:8823$" "$logs" || ng "起きた時の行が無い"
+grep -q "local-issues-view .* listen=0.0.0.0:8823 upstream=http://127.0.0.1:8811$" "$logs" || ng "起きた時の行が無い"
 grep -q 'signal SIGTERM' "$logs" || ng "SIGTERM を受けた行が無い"
 rm -f "$logs"
 echo "image は動く: ${image}"

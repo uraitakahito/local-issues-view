@@ -1,10 +1,13 @@
 //! local-issues-view の芯: server と画面（`crates/app`）の両方が使う物。
 //!
-//! ここには、native でも WebAssembly でも build できる物だけを置く（HTTP・時計・file には触れない）。
+//! ここには、native でも WebAssembly でも build できる物だけを置く（HTTP・時計・file には触れない。今の時刻は、呼ぶ側が渡す）。
 //!
 //! - [`NAME`]・[`VERSION`]: 製品の名と版。
-//! - [`text`]: 画面に出す字（訳の鍵と値）。server が答えに書き、画面が選んだ言語で組む。
+//! - [`text`]・[`problem`]: 画面に出す字（訳の鍵と値。server が答えに書き、画面が選んだ言語で組む）・誤りの答えの本文。
+//! - [`board`]: `GET /api/board` の答え（課題と結び）と、local-issues の一覧からそれを組む計算。
 
+pub mod board;
+pub mod problem;
 pub mod text;
 
 /// 製品の名（画面の題・記録の行に出す字）。

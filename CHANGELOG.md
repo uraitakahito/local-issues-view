@@ -6,5 +6,7 @@
 
 - 骨を置く（AI-121）。画面（egui を WebAssembly にした物。描くのは WebGL2 だけ）と、それを配る server（`/healthz`・画面の file・`/licenses/`・アクセス制御）。
   - 画面は `/` の 1 枚で、上の帯に製品の名と版と 3 つの見方の名（結びの星図・先回りの板・結びの織物）を並べ、本文は「課題の画面（作りかけ）」の字だけ。先回りの板（`/order`）と結びの織物（`/weave`）は「準備中」で押せない。
-  - まだ local-issues を読まない（読む道 `/api/…` は、見方を足す段で足す）。
   - 動かし方: image `ghcr.io/uraitakahito/local-issues-view`・container の名 `local-issues-view`・口 `127.0.0.1:8823`。設定は `LOCAL_ISSUES_VIEW_LISTEN` だけ。
+- 定義と API（AI-121）。local-issues の定義（Smithy）から作った呼ぶ側の crate で、課題の一覧を読む道 `GET /api/board`（課題・結び・結ぶ相手・結んでくる数）を足す。画面はまだ読まない。
+  - 読む先: local-issues 0.1.0 から（`ListIssues`。読むだけ）。
+  - 動かし方: 設定 `LOCAL_ISSUES_VIEW_UPSTREAM_URL`（local-issues の API の聞く先。既定 `http://127.0.0.1:8811`）を足す。container では `-e LOCAL_ISSUES_VIEW_UPSTREAM_URL=http://local-issues.box:8080` を付けて起こす。

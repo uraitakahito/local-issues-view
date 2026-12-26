@@ -7,7 +7,9 @@
 # - ほかの道具の名（下の NAMES。大文字と小文字は問わない）。local-issues-view は、それらと関わらずに動く物として作る。
 #   読む先の local-issues は、名を書く（並べない）。
 # 見る file は、既定では git が持つ file と、まだ git に入れていない file（.gitignore で外した物は見ない）のみな。ただし、
-# .claude/ の下と CLAUDE.md（手元の道具の設定と決まり）と、この script（名を並べるので、必ず当たる）は見ない。
+# .claude/ の下と CLAUDE.md（手元の道具の設定と決まり）と、この script（名を並べるので、必ず当たる）と、読む先の定義
+# （model/local-issues/。tag から取った物を digest で固めていて、直せない）と、それから作った crate（crates/local-issues-client/。
+# 定義の注を写す）は見ない。
 # 1 つでも当たれば、file と行を出して exit 1。見る file が無い時・読めない時も exit 1（黙って通さない）。
 # 使い方: ci/check-wording.sh [path…]（path を渡すと、その file・folder の下の file だけを見る。試験は ci/test-check-wording.sh）
 # macOS の bash（3.2）でも動く書き方にする。
@@ -22,7 +24,7 @@ if [ "$#" -eq 0 ]; then
   cd "$root"
   while IFS= read -r -d '' f; do
     case "$f" in
-      .claude/* | CLAUDE.md | ci/check-wording.sh) continue ;;
+      .claude/* | CLAUDE.md | ci/check-wording.sh | model/local-issues/* | crates/local-issues-client/*) continue ;;
     esac
     # 消したが、まだ git から外していない file は見ない。
     [ -f "$f" ] && files+=("$f")
