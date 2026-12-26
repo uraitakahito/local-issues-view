@@ -12,7 +12,7 @@ use egui::{
     Color32, FontId, Id, Pos2, Rangef, Rect, Role, ScrollArea, Sense, Stroke, StrokeKind, Ui,
     WidgetInfo, pos2, vec2,
 };
-use local_issues_view_core::board::{Board, BoardIssue, PeerKind, Status, WaitKind};
+use local_issues_view_core::board::{Board, BoardIssue, PeerKind, Status, Wait, WaitKind};
 
 use crate::chart::draw::{Mark, Pick, name_tag, swatch};
 use crate::chart::layout::{short, visible};
@@ -23,6 +23,8 @@ use crate::theme;
 
 /// 札の幅（点）。
 const CARD: f32 = 400.0;
+/// 札の、いちばん狭い幅（点）。
+const CARD_MIN: f32 = 240.0;
 /// 札の行の高さ（点。札と、その間の空き）。
 const ROW: f32 = 76.0;
 /// 札と時の軸の間（点）。
@@ -85,6 +87,16 @@ pub fn bar(lane: Rangef, hours: u32, minutes: u32) -> Rangef {
     Rangef::new(lane.min, end)
 }
 
+/// 帯を描く待ち。済みの課題は、これから始めないので、待ちの欄が残っていても帯を出さない。
+pub fn bar_wait(issue: &BoardIssue) -> Option<Wait> {
+    issue.expected_wait.filter(|_| issue.status != Status::Done)
+}
+
+/// 札の幅。窓が狭い時は、時の軸の幅（`LANE`）を残すように縮める（`CARD_MIN` より狭くはしない）。
+pub fn card_width(width: f32) -> f32 {
+    (width - PAD * 2.0 - GAP - LANE - 16.0).clamp(CARD_MIN, CARD)
+}
+
 /// 板を、`ui` の残りの枠に描く。押した物（札を押した課題）を返す。
 pub fn show(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
     let shown = visible(board, query);
@@ -92,14 +104,15 @@ pub fn show(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
     let hours = axis_hours(
         shown
             .iter()
-            .filter_map(|&i| board.issues[i].expected_wait.map(|wait| wait.minutes)),
+            .filter_map(|&i| bar_wait(&board.issues[i]).map(|wait| wait.minutes)),
     );
     let step = tick_step(hours);
     let ticks: Vec<u32> = (0..=hours).step_by(step as usize).collect();
 
     // 見出しと目盛りの字（流さない。札と帯の行だけを流す）。
     let (head, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEAD), Sense::hover());
-    let left = head.left() + PAD + CARD + GAP;
+    let card_w = card_width(head.width());
+    let left = head.left() + PAD + card_w + GAP;
     let lane = Rangef::new(left, (head.right() - PAD - 16.0).max(left + LANE));
     let x_of = |h: u32| lane.min + lane.span() * h as f32 / hours as f32;
     let id = ui.scope_id().with("order");
@@ -159,12 +172,12 @@ pub fn show(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
             let issue = &board.issues[i];
             let top = area.top() + ROW * n as f32;
             let rect =
-                Rect::from_min_size(pos2(area.left() + PAD, top + 4.0), vec2(CARD, ROW - 8.0));
+                Rect::from_min_size(pos2(area.left() + PAD, top + 4.0), vec2(card_w, ROW - 8.0));
             let chosen = selected == Some(issue.key.as_str());
             if card(ui, board, issue, n + 1, rect, chosen) {
                 pick = Some(Pick::Issue(issue.key.clone()));
             }
-            if let Some(wait) = issue.expected_wait {
+            if let Some(wait) = bar_wait(issue) {
                 let span = bar(lane, hours, wait.minutes);
                 let y = rect.center().y;
                 let shape = Rect::from_x_y_ranges(span, Rangef::new(y - BAR * 0.5, y + BAR * 0.5));
@@ -364,6 +377,16 @@ pub fn legend(ui: &mut Ui) {
 mod tests {
     use super::*;
     use crate::i18n::{self, Lang};
+
+    #[test]
+    fn 札は窓が狭いと縮めて時の軸の幅を残し_広くても_400_点まで() {
+        assert_eq!(card_width(1040.0), CARD);
+        // 窓 760 から右の板を除いた真ん中 520: 札を縮め、軸に LANE を残す。
+        let card = card_width(520.0);
+        assert!((CARD_MIN..CARD).contains(&card), "{card}");
+        assert!(520.0 - PAD * 2.0 - card - GAP - 16.0 >= LANE);
+        assert_eq!(card_width(300.0), CARD_MIN);
+    }
 
     #[test]
     fn 待ちの長さは_分と時間で書く() {

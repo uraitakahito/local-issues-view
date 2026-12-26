@@ -110,7 +110,12 @@ pub fn board() -> Board {
         vec![link("EXAMPLE-1", LinkKind::PartOf)],
     );
     one.incoming = 3;
-    let five = issue(5, Status::Done, vec![link("local-1", LinkKind::PartOf)]);
+    // 済みの課題にも、待ちの欄が残ることがある（先回りの板は、済みには帯を出さない）。
+    let mut five = issue(5, Status::Done, vec![link("local-1", LinkKind::PartOf)]);
+    five.expected_wait = Some(Wait {
+        kind: WaitKind::Deploy,
+        minutes: 90,
+    });
     Board {
         as_of: 1_798_000_100_000,
         issues: vec![four, two, one, five],

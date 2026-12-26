@@ -308,9 +308,31 @@ fn 先回りの板も_済みは隠し_done_1_で出す() {
         harness.state().status().order,
         "local-4,local-2,local-1,local-5"
     );
+    // 済みの local-5 は待ちの欄を持つが、これから始めないので帯を出さない（時の軸も 1 時間のまま）。
+    assert_eq!(harness.state().status().bars, "local-2");
+    harness.get_by_label("1 時間後");
     // 絞りも星図と同じ: 待ちに絞ると、待ちの長さの在る local-2 だけ。
     let harness = common::loaded_at("/order", "?only=waiting");
     assert_eq!(harness.state().status().order, "local-2");
+}
+
+#[test]
+fn 先回りの板で開いた_url_の課題が隠れていれば_直しは先回りの板の_url_に替え_履歴に積まない() {
+    let mut harness = common::loaded_at("/order", "?issue=local-5");
+    assert_eq!(
+        harness.state().status().order,
+        "local-4,local-2,local-1,local-5"
+    );
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Replace("/order?issue=local-5&done=1".into())]
+    );
+    // 絞りの外の課題も、星図と同じく絞りを外す（星図の URL には移らない）。
+    let mut harness = common::loaded_at("/order", "?only=raised&issue=local-1");
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Replace("/order?issue=local-1".into())]
+    );
 }
 
 #[test]

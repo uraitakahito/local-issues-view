@@ -191,7 +191,7 @@ impl App {
                     keys.join(",")
                 };
                 cards = keys(|_| true);
-                bars = keys(|issue| issue.expected_wait.is_some());
+                bars = keys(|issue| crate::order::bar_wait(issue).is_some());
             }
         }
         Status {
