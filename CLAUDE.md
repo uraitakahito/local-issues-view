@@ -14,7 +14,7 @@ CEO と AI だけが使うローカルの課題管理（local-issues）の課題
 ## 3 つの見方と段
 
 - 見方: 結びの星図（`/`）・先回りの板（`/order`）・結びの織物（`/weave`）。上の帯に 3 つの名を並べ、まだ無い見方は「準備中」で押せない。
-- 段: 骨 → 定義と API（今。呼ぶ側の crate・`model/`・`ci/gen.sh`・`/api/board`・e2e の作り物の相手）→ 案 1 結びの星図（v0.1.0）→ 起こして lightboard の上の帯から link → 案 2 先回りの板（v0.2.0）→ 案 3 結びの織物（v0.3.0。別の wasm の crate）。段ごとに、要る物（読む道・部品・試験）をその段で足す。先の段の物を先に置かない。
+- 段: 骨 → 定義と API（呼ぶ側の crate・`model/`・`ci/gen.sh`・`/api/board`・e2e の作り物の相手）→ 案 1 結びの星図（今。v0.1.0。`crates/app/src/chart/`・右の板 `src/detail.rs`）→ 起こして lightboard の上の帯から link → 案 2 先回りの板（v0.2.0）→ 案 3 結びの織物（v0.3.0。別の wasm の crate）。段ごとに、要る物（読む道・部品・試験）をその段で足す。先の段の物を先に置かない。
 - 訳の鍵 `upstream-` は、server が `/api/board` の誤りの答えに書く訳（`src/upstream.rs`・`src/upstream/local_issues.rs`）。画面が組む所（`crates/app/src/i18n.rs` の `text`）の試験も使う。
 - `t-` の Key の課題は、repo の字では「t- の課題」（JSON の `peer` は `task`）と書く（ほかの道具の名を書かない決まり）。
 

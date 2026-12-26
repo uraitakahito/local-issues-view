@@ -1,0 +1,26 @@
+// 結びの星図（/）を、本物の local-issues-view-server を相手に、local-issues の代わり（stub.mjs の作り物の課題 12 個。
+// 済みは local-5 と local-10、上げた印は local-4・local-2・local-7）を読ませて、本物のブラウザで開く。canvas は DOM を
+// 持たないので、画面が `document.body` に書く `data-` の欄（crates/app/src/web.rs の write）を見る。
+import { expect, test } from '@playwright/test';
+import { body, collectProblems, openReady } from './helpers';
+
+test('星図は /api/board を読み、済みを隠した課題 10 個と、上げた課題 3 つを出す（console の誤りは 0）', async ({ page }) => {
+  const problems = collectProblems(page);
+  await openReady(page);
+  await expect(body(page)).toHaveAttribute('data-board', 'ready');
+  await expect(body(page)).toHaveAttribute('data-issues', '10');
+  await expect(body(page)).toHaveAttribute('data-raised', '3');
+  await expect(body(page)).toHaveAttribute('data-issue', '');
+  // 光る物を描く shader が WebGL2 で動いた（動かなければ、wgpu が console に誤りを出す）。
+  expect(problems).toEqual([]);
+});
+
+test('URL の引数で、済みも出し（done=1）、課題を選ぶ（issue=local-2）', async ({ page }) => {
+  const problems = collectProblems(page);
+  await openReady(page, '/?done=1&issue=local-2');
+  await expect(body(page)).toHaveAttribute('data-board', 'ready');
+  await expect(body(page)).toHaveAttribute('data-issues', '12');
+  await expect(body(page)).toHaveAttribute('data-raised', '3');
+  await expect(body(page)).toHaveAttribute('data-issue', 'local-2');
+  expect(problems).toEqual([]);
+});

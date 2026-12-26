@@ -10,12 +10,65 @@ view-chart = Star chart of links
 view-order = Order board
 view-weave = Weave of links
 view-soon = { $view } (coming soon)
+show-done = Show done
 
-# The body
-skeleton = The issues screen (work in progress)
+# Reading the issues
+chart-loading = Loading the issues…
+chart-failed = Cannot read the issues
+chart-stale = Cannot reload ({ $why }). Showing what was read before
+chart-empty = No issues to show
+
+# Issue status
+status-todo = To do
+status-in-progress = In progress
+status-waiting = Waiting
+status-done = Done
+
+# Link kinds
+link-related = Related
+link-part-of = Part of
+link-blocked-by = Blocked by
+
+# Peers that are not local
+peer-jira = Jira
+peer-github = GitHub
+peer-task = t- task
+peer-external = Other external
+
+# Legend
+legend-chord = Inner chords = between local issues
+legend-raised = White rings = raised issues
+
+# Raised
+raised-tag = Raised: { $key } ({ $why })
+raised-by = Raised (by { $by })
+
+# The right panel (the selected issue)
+detail-words = Words: { $words }
+detail-reason = Reason: { $reason }
+wait-build = Waiting for a build ({ $minutes } min)
+wait-deploy = Waiting for a deploy ({ $minutes } min)
+wait-other = Waiting ({ $minutes } min)
+detail-links = { $count } links
+detail-no-links = No links
+detail-missing = { $key } (not in the list)
+detail-incoming = Linked from { $count } issues
+detail-close = Clear selection
+read-only = Read only. Raise, lower and link in local-issues
+
+# The right panel (summary)
+summary-issues = { $count } issues
+summary-raised = { $count } raised issues
+summary-no-raised = No raised issues
+summary-hint = Click an issue to see it here
 
 # Separator for lists
 list-separator = { ", " }
+
+# Cannot read the server
+server-unreachable = Cannot reach the server
+server-returned = The server returned { $status }
+server-unreadable = Cannot read the server's answer
 
 # Cannot read the services (written by the server)
 upstream-slow = no answer in time
