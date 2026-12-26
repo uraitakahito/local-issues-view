@@ -174,7 +174,7 @@ mod tests {
     fn 地と床と結びと点を並べ_待たされるは破線で_上げた課題に環を付ける() {
         let rect = Rect::from_min_max(pos2(100.0, 50.0), pos2(1100.0, 750.0));
         let board = board();
-        let layout = Layout::new(&board, false, rect);
+        let layout = Layout::new(&board, &crate::query::Query::default(), rect);
         let glows = scene(&layout, &board, None, rect);
         let count = |kind: f32| glows.iter().filter(|g| g.b[1] == kind).count();
         assert_eq!(count(GROUND), 1);

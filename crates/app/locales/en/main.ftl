@@ -11,6 +11,11 @@ view-order = Order board
 view-weave = Weave of links
 view-soon = { $view } (coming soon)
 show-done = Show done
+filter = Only
+filter-all = All
+filter-raised = Raised
+filter-waiting = Waiting
+filter-outside = Linked outside
 
 # Reading the issues
 chart-loading = Loading the issues…

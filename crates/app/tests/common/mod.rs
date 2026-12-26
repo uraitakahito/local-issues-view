@@ -122,3 +122,21 @@ pub fn board() -> Board {
         ],
     }
 }
+
+/// 狭い枠に詰めて並べる、`n` 個の課題（どれも進行中で、長い題を持ち、次の課題に結ぶ）。
+pub fn crowded(n: u32) -> Board {
+    let issues = (1..=n)
+        .map(|k| {
+            let next = format!("local-{}", k % n + 1);
+            let mut issue = issue(1, Status::InProgress, vec![link(&next, LinkKind::Related)]);
+            issue.key = format!("local-{k}");
+            issue.title = format!("とても長い見本の課題の題 {k}");
+            issue
+        })
+        .collect();
+    Board {
+        as_of: 1,
+        issues,
+        peers: Vec::new(),
+    }
+}

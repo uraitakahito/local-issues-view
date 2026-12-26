@@ -1,6 +1,6 @@
 //! 右の板: 選んだ課題の中身（番号・題・状態・上げた印・待ち・結び・結んでくる数）。選んでいなければ、まとめ（状態ごとの
 //! 数と、上げた課題）。読むだけで、課題を変える部品は持たない。
-use egui::{Button, RichText, ScrollArea, Ui};
+use egui::{Button, Hyperlink, RichText, ScrollArea, Ui};
 use local_issues_view_core::board::{Board, BoardIssue, LinkKind, PeerKind, Status, WaitKind};
 
 use crate::chart::draw::{Pick, name_tag};
@@ -121,7 +121,11 @@ fn peer_line(ui: &mut Ui, board: &Board, target: &str) {
         let color = peer.map_or(theme::EXTERNAL, |peer| PeerLook::of(peer).color());
         match peer.and_then(|peer| peer.url.as_deref()) {
             Some(url) => {
-                ui.hyperlink_to(RichText::new(target).color(color), url);
+                // 外の課題は、新しいタブで開く（星図を開いたままにする）。
+                ui.add(
+                    Hyperlink::from_label_and_url(RichText::new(target).color(color), url)
+                        .open_in_new_tab(true),
+                );
             }
             None => {
                 ui.label(RichText::new(target).color(color));

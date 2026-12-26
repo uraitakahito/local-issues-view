@@ -24,3 +24,13 @@ test('URL の引数で、済みも出し（done=1）、課題を選ぶ（issue=l
   await expect(body(page)).toHaveAttribute('data-issue', 'local-2');
   expect(problems).toEqual([]);
 });
+
+test('絞り（only）で、上げた 3 つ・待ち 4 つ（状態が待ちか、待ちの長さが在る）・外の課題 8 つに絞る', async ({ page }) => {
+  const problems = collectProblems(page);
+  for (const [only, issues] of [['raised', '3'], ['waiting', '4'], ['outside', '8']]) {
+    await openReady(page, `/?only=${only}`);
+    await expect(body(page)).toHaveAttribute('data-board', 'ready');
+    await expect(body(page)).toHaveAttribute('data-issues', issues);
+  }
+  expect(problems).toEqual([]);
+});

@@ -2,15 +2,56 @@
 //!
 //! - `issue`: 選んだ課題の番号（`local-12`）。`local-<数>` の形でなければ、無いのと同じ。
 //! - `done`: `1` なら、済みの課題も出す。
+//! - `only`: 絞り（`raised`・`waiting`・`outside`。無ければ、すべて）。[`Only`]。
 //!
-//! ほかの引数は読まず、URL を組み直す時に落とす。
-use local_issues_view_core::board::PeerKind;
+//! ほかの引数と、知らない値は読まず、URL を組み直す時に落とす。
+use local_issues_view_core::board::{BoardIssue, PeerKind, Status};
 
 /// URL の引数。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Query {
     pub issue: Option<String>,
     pub done: bool,
+    pub only: Only,
+}
+
+/// 絞り（1 つだけ選ぶ）。済みを出すかは、別に決める（[`Query::done`]）。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Only {
+    /// すべて。
+    #[default]
+    All,
+    /// 上げた印のある課題。
+    Raised,
+    /// 待ちの課題（状態が待ちか、待ちの長さと種類が在る）。
+    Waiting,
+    /// ローカルでない相手（外の課題か t- の課題）に結んでいる課題。
+    Outside,
+}
+
+impl Only {
+    /// 並べる順。
+    pub const ALL: [Self; 4] = [Self::All, Self::Raised, Self::Waiting, Self::Outside];
+
+    /// URL の値（すべては、引数ごと無い）。
+    pub fn id(self) -> Option<&'static str> {
+        match self {
+            Self::All => None,
+            Self::Raised => Some("raised"),
+            Self::Waiting => Some("waiting"),
+            Self::Outside => Some("outside"),
+        }
+    }
+
+    /// `issue` を出すか。
+    pub fn keeps(self, issue: &BoardIssue) -> bool {
+        match self {
+            Self::All => true,
+            Self::Raised => issue.raised.is_some(),
+            Self::Waiting => issue.status == Status::Waiting || issue.expected_wait.is_some(),
+            Self::Outside => issue.links.iter().any(|link| link.peer != PeerKind::Local),
+        }
+    }
 }
 
 impl Query {
@@ -25,6 +66,12 @@ impl Query {
                         (PeerKind::of(value) == PeerKind::Local).then(|| value.to_owned());
                 }
                 "done" => query.done = value == "1",
+                "only" => {
+                    query.only = Only::ALL
+                        .into_iter()
+                        .find(|only| only.id() == Some(value))
+                        .unwrap_or_default();
+                }
                 _ => {}
             }
         }
@@ -40,6 +87,9 @@ impl Query {
         if self.done {
             pairs.push("done=1".to_owned());
         }
+        if let Some(only) = self.only.id() {
+            pairs.push(format!("only={only}"));
+        }
         if pairs.is_empty() {
             path.to_owned()
         } else {
@@ -54,15 +104,24 @@ mod tests {
 
     #[test]
     fn 選んだ課題と済みを読み_組み直す() {
-        let query = Query::parse("?issue=local-2&done=1&x=y");
+        let query = Query::parse("?issue=local-2&done=1&x=y&only=waiting");
         assert_eq!(
             query,
             Query {
                 issue: Some("local-2".into()),
-                done: true
+                done: true,
+                only: Only::Waiting,
             }
         );
-        assert_eq!(query.url("/"), "/?issue=local-2&done=1");
+        assert_eq!(query.url("/"), "/?issue=local-2&done=1&only=waiting");
+        for only in Only::ALL {
+            let query = Query {
+                only,
+                ..Query::default()
+            };
+            assert_eq!(Query::parse(&query.url("/")[1..]), query);
+        }
+        assert_eq!(Query::parse("only=all").only, Only::All);
         assert_eq!(Query::parse(""), Query::default());
         assert_eq!(Query::default().url("/"), "/");
         // 形の違う番号と、1 でない done は、無いのと同じ。

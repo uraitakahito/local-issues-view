@@ -8,6 +8,7 @@ use local_issues_view_core::board::{Board, LinkKind, Status};
 use super::layout::{Layout, place, short};
 use super::{PeerLook, link_color, link_name, status_color, status_name};
 use crate::i18n::{t, t_with};
+use crate::query::Query;
 use crate::theme;
 
 /// 名札に出す題の長さ（字）。
@@ -33,11 +34,12 @@ pub fn name_tag(key: &str, title: &str) -> String {
 ///
 /// 字の札は、重ならないように置く（[`place`]）: 先に点のまわりを取っておき、上げた札 → 課題の名札 → 相手の名札の順に、
 /// それぞれ決まった順の候補から、空いている初めの所を選ぶ。
-pub fn show(ui: &mut Ui, board: &Board, selected: Option<&str>, done: bool) -> Option<Pick> {
+pub fn show(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
+    let selected = query.issue.as_deref();
     let rect = ui.available_rect_before_wrap();
     let ground = ui.allocate_rect(rect, Sense::click());
     let painter = ui.painter_at(rect);
-    let layout = Layout::new(board, done, rect);
+    let layout = Layout::new(board, query, rect);
     let glows = super::glow::scene(&layout, board, selected, rect);
     // 光る物を先に（名札が上に来る）。
     #[cfg(target_arch = "wasm32")]
@@ -136,8 +138,9 @@ pub fn show(ui: &mut Ui, board: &Board, selected: Option<&str>, done: bool) -> O
             bounds,
         );
         painter.galley(label.min, galley, ink);
+        // 名札と点は、別々に押せる（名札が遠くに置かれても、間の課題の点を覆わない）。
         let id = ui.scope_id().with(("issue", &issue.key));
-        let response = ui.interact(label.union(dot(spot.at, 12.0)), id, Sense::click());
+        let response = ui.interact(label, id, Sense::click());
         response.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, &tag));
         if response.clicked() {
             pick = Some(Pick::Issue(issue.key.clone()));
@@ -160,7 +163,7 @@ pub fn show(ui: &mut Ui, board: &Board, selected: Option<&str>, done: bool) -> O
         );
         painter.galley(label.min, galley, ink);
         let id = ui.scope_id().with(("peer", &peer.target));
-        let response = ui.interact(label.union(dot(spot.at, 8.0)), id, Sense::hover());
+        let response = ui.interact(label, id, Sense::hover());
         response.widget_info(|| WidgetInfo::labeled(Role::Label, true, &peer.target));
         let mut about = vec![look.name()];
         if let Some(title) = &peer.title {
@@ -169,7 +172,23 @@ pub fn show(ui: &mut Ui, board: &Board, selected: Option<&str>, done: bool) -> O
         if let Some(state) = &peer.state {
             about.push(state.clone());
         }
-        response.on_hover_text(about.join("\n"));
+        let about = about.join("\n");
+        response.on_hover_text(&about);
+        ui.interact(dot(spot.at, 8.0), id.with("dot"), Sense::hover())
+            .on_hover_text(about);
+    }
+
+    // 課題の点は、名札より後に聞く（重なれば、点が勝つ）。名は番号だけ（名札と同じ名にしない）。
+    for spot in &layout.issues {
+        let issue = &board.issues[spot.index];
+        let chosen = selected == Some(issue.key.as_str());
+        let id = ui.scope_id().with(("issue", &issue.key)).with("dot");
+        let response = ui.interact(dot(spot.at, 12.0), id, Sense::click());
+        response.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, &issue.key));
+        if response.clicked() {
+            pick = Some(Pick::Issue(issue.key.clone()));
+        }
+        response.on_hover_cursor(egui::CursorIcon::PointingHand);
     }
     pick
 }

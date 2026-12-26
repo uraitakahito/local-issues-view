@@ -28,7 +28,7 @@ pub const RAISED: Color32 = Color32::from_rgb(235, 245, 255);
 /// 課題の状態の色（未着手・進行中・待ち・済み）。
 pub const TODO: Color32 = Color32::from_rgb(138, 147, 163);
 pub const IN_PROGRESS: Color32 = Color32::from_rgb(134, 197, 255);
-pub const WAITING: Color32 = Color32::from_rgb(242, 184, 75);
+pub const WAITING: Color32 = Color32::from_rgb(245, 158, 60);
 pub const DONE: Color32 = Color32::from_rgb(58, 70, 88);
 
 /// 結びの種類の色（関わる・分けた一部・待たされる）。待たされるは破線でも分ける。

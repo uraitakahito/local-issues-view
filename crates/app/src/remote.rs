@@ -57,11 +57,6 @@ impl Remote {
         }
     }
 
-    /// 答えを待っているか。
-    pub fn waiting(&self) -> bool {
-        self.waiting.is_some()
-    }
-
     /// 答えを受ける。待っている頼みの番号でなければ、何もしない。
     pub fn answered(&mut self, id: u64, answer: &Result<Vec<u8>, Failure>) {
         if self.waiting != Some(id) {

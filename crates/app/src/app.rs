@@ -3,14 +3,14 @@
 //! HTTP・URL・ブラウザには触れない。頼みたいことは [`Effect`] で出し、外（ブラウザの入口 `web.rs` か、試験）が行う。
 //! 課題と結びは `GET /api/board` から読み、60 秒ごとに読み直す（読み直している間と、読み直せなかった時も、前の答えを出す）。
 use egui::{Button, CentralPanel, Frame, Panel, RichText, Stroke, Ui};
-use local_issues_view_core::board::Board;
+use local_issues_view_core::board::{Board, Status as IssueStatus};
 use local_issues_view_core::{NAME, VERSION};
 
 use crate::chart::draw::{self, Pick};
 use crate::chart::layout::visible;
 use crate::detail;
 use crate::i18n::{self, Lang, t, t_with, text};
-use crate::query::Query;
+use crate::query::{Only, Query};
 use crate::remote::{Failure, Fetch, Remote};
 use crate::theme;
 
@@ -56,6 +56,8 @@ pub struct App {
     next_id: u64,
     /// 次に読み直す時刻（egui の時刻。秒）。初めの描きで決める。
     next_at: Option<f64>,
+    /// 選んだ課題が済みで、済みを隠していれば、済みを出す（開いた・移った・選んだ後に 1 度、課題が読めてから見る）。
+    reveal: bool,
 }
 
 impl App {
@@ -68,6 +70,7 @@ impl App {
             effects: Vec::new(),
             next_id: 0,
             next_at: None,
+            reveal: true,
         };
         app.reload();
         app
@@ -91,6 +94,7 @@ impl App {
     /// URL の引数が替わった（ブラウザの戻ると進む）。読む物は同じなので、読み直さない。
     pub fn moved(&mut self, search: &str) {
         self.query = Query::parse(search);
+        self.reveal = true;
     }
 
     /// 読み直す。
@@ -101,15 +105,15 @@ impl App {
     }
 
     /// 時刻 `now`（秒）に、読み直す時が来ていれば読み直す。次に読み直すまでの秒を返す。
+    /// 頼みは [`REFRESH`] ごとに 1 つなので、時が来てまだ答えを待っている頼みは、頼んでから [`REFRESH`] を過ぎた物。それは
+    /// 見捨てて頼み直す（遅れて届いた前の答えは、頼みの番号が違うので捨てる）。
     fn tick(&mut self, now: f64) -> f64 {
         let next = *self.next_at.get_or_insert(now + REFRESH);
         if now < next {
             return next - now;
         }
-        if !self.board.waiting() {
-            self.reload();
-            self.next_at = Some(now + REFRESH);
-        }
+        self.reload();
+        self.next_at = Some(now + REFRESH);
         REFRESH
     }
 
@@ -117,7 +121,7 @@ impl App {
     pub fn status(&self) -> Status {
         let (issues, raised) = match self.board.data() {
             Some(board) => {
-                let shown = visible(board, self.query.done);
+                let shown = visible(board, &self.query);
                 let raised = shown
                     .iter()
                     .filter(|&&i| board.issues[i].raised.is_some())
@@ -172,6 +176,23 @@ impl App {
                     widgets.hovered.bg_stroke = Stroke::new(1.0, theme::FG);
                     ui.checkbox(&mut query.done, t("show-done"));
                 });
+                ui.separator();
+                // 絞り（1 つだけ選ぶ）。
+                ui.label(RichText::new(t("filter")).color(theme::MUTE));
+                for only in Only::ALL {
+                    let name = match only {
+                        Only::All => t("filter-all"),
+                        Only::Raised => t("filter-raised"),
+                        Only::Waiting => t("filter-waiting"),
+                        Only::Outside => t("filter-outside"),
+                    };
+                    if ui
+                        .add(Button::selectable(query.only == only, name))
+                        .clicked()
+                    {
+                        query.only = only;
+                    }
+                }
                 // 読み直せなかったが、前の答えが在る。
                 if let (Some(why), Some(_)) = (self.board.failed(), self.board.data()) {
                     let stale = t_with("chart-stale", [("why", text(why).into())]);
@@ -210,9 +231,26 @@ impl App {
             }
         }
         match pick {
-            Some(Pick::Issue(key)) => query.issue = Some(key),
+            Some(Pick::Issue(key)) => {
+                query.issue = Some(key);
+                self.reveal = true;
+            }
             Some(Pick::Clear) => query.issue = None,
             None => {}
+        }
+        if self.reveal
+            && let Some(board) = self.board.data()
+        {
+            self.reveal = false;
+            let done = |key: &String| {
+                board
+                    .issues
+                    .iter()
+                    .any(|issue| &issue.key == key && issue.status == IssueStatus::Done)
+            };
+            if query.issue.as_ref().is_some_and(done) {
+                query.done = true;
+            }
         }
         self.navigate(query);
     }
@@ -220,11 +258,11 @@ impl App {
 
 /// 星図（出す課題が無ければ、その旨）。
 fn chart(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
-    if visible(board, query.done).is_empty() {
+    if visible(board, query).is_empty() {
         ui.label(RichText::new(t("chart-empty")).color(theme::MUTE));
         return None;
     }
-    draw::show(ui, board, query.issue.as_deref(), query.done)
+    draw::show(ui, board, query)
 }
 
 #[cfg(test)]
@@ -242,17 +280,22 @@ mod tests {
     }
 
     #[test]
-    fn 開くと読み_60_秒ごとに読み直し_答えを待つ間は重ねて頼まない() {
+    fn 開くと読み_60_秒ごとに読み直し_答えの来ない頼みは見捨てて頼み直す() {
         let mut app = App::new(Lang::Ja, "");
         assert_eq!(fetches(&mut app), [0]);
         assert_eq!(app.tick(10.0), REFRESH);
         assert_eq!(app.tick(40.0), 30.0);
-        // 時が来たが、まだ答えを待っている。
-        app.tick(70.0);
-        assert!(fetches(&mut app).is_empty());
+        // 答えが来たので、時が来たら読み直す。
         app.answered(0, Err(Failure::Unreachable));
-        app.tick(71.0);
+        assert_eq!(app.tick(70.0), REFRESH);
         assert_eq!(fetches(&mut app), [1]);
-        assert_eq!(app.tick(100.0), 31.0);
+        assert_eq!(app.tick(100.0), 30.0);
+        assert!(fetches(&mut app).is_empty());
+        // 1 の答えが来ないまま 60 秒たった: 頼み直す。
+        assert_eq!(app.tick(130.0), REFRESH);
+        assert_eq!(fetches(&mut app), [2]);
+        // 1 の答えが遅れて届いても、捨てる（2 を待つ）。
+        app.answered(1, Ok(br#"{"asOf":1,"issues":[],"peers":[]}"#.to_vec()));
+        assert_eq!(app.status().board, "loading");
     }
 }

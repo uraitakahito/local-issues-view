@@ -10,6 +10,11 @@ view-order = 先回りの板
 view-weave = 結びの織物
 view-soon = { $view }（準備中）
 show-done = 済みも出す
+filter = 絞り
+filter-all = すべて
+filter-raised = 上げた
+filter-waiting = 待ち
+filter-outside = 外の課題
 
 # 課題の読み
 chart-loading = 課題を読んでいます…

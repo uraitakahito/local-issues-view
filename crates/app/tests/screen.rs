@@ -6,6 +6,8 @@
 
 mod common;
 
+use egui::Role;
+use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use local_issues_view_app::{App, Effect, Failure, Lang, Status};
 use local_issues_view_core::VERSION;
@@ -153,4 +155,67 @@ fn 読めなければ_server_の訳を出す() {
 
     let harness = common::opened("", Err(Failure::Unreachable));
     harness.get_by_label("server に届きません");
+}
+
+#[test]
+fn 絞りは_1_つを選び_出す課題を絞って_url_に残す() {
+    let mut harness = common::loaded("");
+    harness.get_by_role_and_label(Role::Button, "待ち").click();
+    harness.run();
+    // 待ち: 状態が待ちか、待ちの長さの在る local-2 だけ。
+    assert_eq!(harness.state().status().issues, "1");
+    assert!(harness.query_by_label("local-1 見本の課題 A").is_none());
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Push("/?only=waiting".into())]
+    );
+    // 外の課題: t- の課題に結ぶ local-2 と、外の課題に結ぶ local-1。
+    harness
+        .get_by_role_and_label(Role::Button, "外の課題")
+        .click();
+    harness.run();
+    assert_eq!(harness.state().status().issues, "2");
+    let harness = common::loaded("?only=raised");
+    assert_eq!(harness.state().status().issues, "2");
+    harness.get_by_label("上げた: local-4（見本の言葉 4）");
+}
+
+#[test]
+fn 済みを隠したまま済みの課題を選ぶと_済みも出す() {
+    let mut harness = common::loaded("?issue=local-5");
+    let status = harness.state().status();
+    assert_eq!(
+        (status.issue.as_str(), status.issues.as_str()),
+        ("local-5", "4")
+    );
+    harness.get_by_label("local-5 見本の課題 E");
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Push("/?issue=local-5&done=1".into())]
+    );
+}
+
+#[test]
+fn 名札が遠くに置かれても_ほかの課題の点を押すと_その課題を選ぶ() {
+    // 狭い枠に、長い題の課題を並べる（名札は、点の近くに置けず遠くへ回る）。
+    let board = common::crowded(12);
+    let mut app = App::new(Lang::Ja, "");
+    common::answer_fetch(&mut app, Ok(serde_json::to_vec(&board).unwrap()));
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(760.0, 460.0))
+        .allow_missing_glyphs()
+        .build_ui_state(|ui, app: &mut App| app.ui(ui), app);
+    harness.run();
+    for issue in &board.issues {
+        harness
+            .get_by_role_and_label(Role::Button, &issue.key)
+            .click();
+        harness.run();
+        assert_eq!(
+            harness.state().status().issue,
+            issue.key,
+            "{} の点",
+            issue.key
+        );
+    }
 }

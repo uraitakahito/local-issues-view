@@ -13,6 +13,8 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 use egui::{Pos2, Rect, Vec2, pos2, vec2};
 use local_issues_view_core::board::{Board, LinkKind, PeerKind, Status};
 
+use crate::query::Query;
+
 /// 内の楕円（課題を置く所）の形。横の半径を 1 とし、縦は床の傾き（[`Floor::tilt`]）を掛ける前の物。
 pub const INNER: Vec2 = vec2(1.0, 1.0);
 /// 外の楕円（ローカルでない相手を置く所）の形。
@@ -104,10 +106,13 @@ pub fn bezier(start: Pos2, control: Pos2, end: Pos2, steps: usize) -> Vec<Pos2> 
         .collect()
 }
 
-/// 出す課題（`board.issues` の番号。並びのまま）。済みは `done` の時だけ。
-pub fn visible(board: &Board, done: bool) -> Vec<usize> {
+/// 出す課題（`board.issues` の番号。並びのまま）。済みは `query.done` の時だけ、ほかは絞り（`query.only`）に合う物だけ。
+pub fn visible(board: &Board, query: &Query) -> Vec<usize> {
     (0..board.issues.len())
-        .filter(|&i| done || board.issues[i].status != Status::Done)
+        .filter(|&i| {
+            let issue = &board.issues[i];
+            (query.done || issue.status != Status::Done) && query.only.keeps(issue)
+        })
         .collect()
 }
 
@@ -141,10 +146,10 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// `board` を、枠 `rect` に並べる。済みの課題は `done` の時だけ出す。
-    pub fn new(board: &Board, done: bool, rect: Rect) -> Self {
+    /// `board` を、枠 `rect` に並べる。出すのは [`visible`] の課題と、それが結ぶ相手だけ。
+    pub fn new(board: &Board, query: &Query, rect: Rect) -> Self {
         let floor = Floor::fit(rect);
-        let shown = visible(board, done);
+        let shown = visible(board, query);
         let issues: Vec<Spot> = shown
             .iter()
             .enumerate()
@@ -256,7 +261,9 @@ pub fn short(text: &str, max: usize) -> String {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use local_issues_view_core::board::{BoardIssue, BoardLink, Peer, Raised};
+    use local_issues_view_core::board::{BoardIssue, BoardLink, Peer, Raised, Wait, WaitKind};
+
+    use crate::query::Only;
 
     use super::*;
 
@@ -318,6 +325,11 @@ pub(crate) mod tests {
     }
 
     const RECT: Rect = Rect::from_min_max(pos2(0.0, 0.0), pos2(1000.0, 700.0));
+    const DONE: Query = Query {
+        issue: None,
+        done: true,
+        only: Only::All,
+    };
 
     #[test]
     fn 床は枠に入り_課題は内の楕円に_相手は外の楕円に置く() {
@@ -325,7 +337,7 @@ pub(crate) mod tests {
         let edge = floor.radii(INNER * EDGE);
         assert!(floor.center.x - edge.x >= 0.0 && floor.center.x + edge.x <= 1000.0);
         assert!(floor.center.y - edge.y >= 0.0 && floor.center.y + edge.y <= 700.0);
-        let layout = Layout::new(&board(), true, RECT);
+        let layout = Layout::new(&board(), &DONE, RECT);
         for spot in &layout.issues {
             let d = (spot.at - floor.center) / floor.radii(INNER);
             assert!((d.length() - 1.0).abs() < 1e-4, "{spot:?}");
@@ -356,8 +368,8 @@ pub(crate) mod tests {
     #[test]
     fn 済みは出す時だけ_済みだけが結ぶ相手と_済みへの弦も隠す() {
         let board = board();
-        let hidden = Layout::new(&board, false, RECT);
-        assert_eq!(visible(&board, false), [0, 1]);
+        let hidden = Layout::new(&board, &Query::default(), RECT);
+        assert_eq!(visible(&board, &Query::default()), [0, 1]);
         assert_eq!(hidden.issues.len(), 2);
         assert_eq!(
             hidden.peers.iter().map(|s| s.index).collect::<Vec<_>>(),
@@ -376,10 +388,37 @@ pub(crate) mod tests {
                 (0, false, LinkKind::Related)
             ]
         );
-        let shown = Layout::new(&board, true, RECT);
+        let shown = Layout::new(&board, &DONE, RECT);
         assert_eq!(shown.issues.len(), 3);
         assert_eq!(shown.peers.len(), 2);
         assert_eq!(shown.edges.len(), 4);
+    }
+
+    #[test]
+    fn 絞りは上げた_待ち_外の課題に結ぶ課題だけを出し_隠れた課題の結びと相手も隠す() {
+        let mut board = board();
+        // local-1 は待ちの長さだけを持つ（状態は進行中）。
+        board.issues[1].expected_wait = Some(Wait {
+            kind: WaitKind::Build,
+            minutes: 5,
+        });
+        let only = |only, done| Query {
+            only,
+            done,
+            ..Query::default()
+        };
+        assert_eq!(visible(&board, &only(Only::Raised, true)), [0]);
+        assert_eq!(visible(&board, &only(Only::Waiting, true)), [1]);
+        // 外の課題: local-2（t-ab12）と local-3（EXAMPLE-1）。済みの local-3 は、済みを出す時だけ。
+        assert_eq!(visible(&board, &only(Only::Outside, false)), [0]);
+        assert_eq!(visible(&board, &only(Only::Outside, true)), [0, 2]);
+        board.issues[2].status = Status::Waiting;
+        assert_eq!(visible(&board, &only(Only::Waiting, false)), [1, 2]);
+        // 上げた local-2 だけ: local-1 への弦は隠れ、t-ab12 への弧だけ。
+        let raised = Layout::new(&board, &only(Only::Raised, true), RECT);
+        assert_eq!(raised.peers.len(), 1);
+        assert_eq!(raised.edges.len(), 1);
+        assert!(!raised.edges[0].chord);
     }
 
     #[test]
