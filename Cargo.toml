@@ -1,0 +1,22 @@
+# CEO と AI だけが使うローカルの課題管理（local-issues）の課題と結びを見せる画面と、それを配るサーバー（local-issues-view-server）。
+# server は crates/server、画面（egui。WebAssembly にして server が配る）は crates/app、
+# server と画面の両方が使う物（画面の名と版・画面に出す字）は crates/core。
+# データは local-issues の API から読むだけ（今の段（骨）では、まだ呼ばない。呼ぶ所は、見方を足す段で足す）。
+[workspace]
+members = ["crates/server", "crates/core", "crates/app"]
+resolver = "3"
+
+[workspace.package]
+# 版はここだけに書く（上げ方は docs/src/release.md）。
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

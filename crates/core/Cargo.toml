@@ -1,0 +1,13 @@
+# local-issues-view の芯: server（crates/server）と、画面（crates/app。WebAssembly）の両方が使う物を置く所。
+# 画面を持たず、async でもない。今あるのは、画面の名と版・画面に出す字（訳の鍵と値）。HTTP・時計・file には触れない。
+[package]
+name = "local-issues-view-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# 画面に出す字（訳の鍵と値）を JSON にする（server）・読む（画面）。
+serde = { version = "1", features = ["derive"] }

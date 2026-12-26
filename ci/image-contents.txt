@@ -1,0 +1,8 @@
+d ./licenses
+f ./licenses/local-issues-view-LICENSE
+f ./licenses/local-issues-view-server.third-party.txt
+f ./licenses/local-issues-view-web.third-party.txt
+f ./licenses/musl-COPYRIGHT
+f ./licenses/rust-std-COPYRIGHT.html
+f ./licenses/third-party-holders.txt
+f ./local-issues-view-server
