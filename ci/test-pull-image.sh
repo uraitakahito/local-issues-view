@@ -147,6 +147,14 @@ $eof
 $eof" --build-args "$work/args.txt" "$work/Containerfile"
 expect "予備に digest の物が無ければ、予備が持っていないと分けて出し、すぐ落ちる" 1 2 "::error::予備の $m が、この digest を持っていない" "$limit
 Error response from daemon: manifest unknown" --build-args "$work/args.txt" "$work/Containerfile"
+expect "--build-args でも、1 秒に 1 回の上限の断りは、同じ置き場で待って取り直す" 0 2 "::warning::" "toomanyrequests: Rate exceeded" --build-args "$work/args.txt" "$work/Containerfile"
+args_is "1 秒に 1 回の上限の時" ""
+if [ "$(sort -u "$work/calls.txt")" != "pull --quiet $a" ]; then
+  echo "NG: 1 秒に 1 回の上限の断りで、予備に替えた" >&2
+  cat "$work/calls.txt" >&2
+  fail=1
+fi
+expect "ECR Public の docker/library の外の image は、月の上限で断られても予備を持たずに落ちる" 1 1 "予備の置き場を使わない取り" "$limit" --build-args "$work/args.txt" "$work/second.env"
 total=3 expect "ECR Public の docker/library の外の image は、予備を持たずに落ちる" 1 3 "予備の置き場を使わない取り" "$eof
 $eof
 $eof" --build-args "$work/args.txt" "$work/second.env"

@@ -22,7 +22,7 @@ CEO と AI だけが使うローカルの課題管理（local-issues）の課題
 
 - push は `roster push`。worktree は `../local-issues-view-worktrees/<branch の / を - に>` に置く。
 - macOS の runner は使わない。
-- action は commit の SHA で、image は digest で留める。image は Docker Hub でなく ECR Public か quay.io から取る（CI の元の image だけ、ECR Public が断った時に同じ digest を `mirror.gcr.io` から取る。`ci/pull-image.sh --build-args`）。
+- action は commit の SHA で、image は digest で留める。image は Docker Hub でなく ECR Public か quay.io から取る（CI と release の元の image だけ、ECR Public が断った時と取り直しを使い切った時に、同じ digest を `mirror.gcr.io` から取る。`ci/pull-image.sh --build-args`）。
 - 共有の環境（動かしている `local-issues-view` の container）は、メンバーが勝手に起こす・止めない（`.claude/roles/config.jsonc` の `infra`）。手元で試す口は、TPM が分けた帯（AI-121 は `18870`〜`18879`）から取り、動かしている口（`8823`）と重ならない物にする。docs と `ci/smoke-image.sh` の既定の `18823` は例なので、手元では帯の口を `LOCAL_ISSUES_VIEW_LISTEN`・`SMOKE_PORT` で渡す。
 - 公開する写し（本・README・PR）は、作り物の相手（`e2e/stub.mjs`）に向けた画面から撮る。本物の課題を写さない。
 - repo の字に、ほかの道具の名と、コンピューターを指す「機械」を書かない（`ci/check-wording.sh`。この file と `.claude/` は見ない）。
