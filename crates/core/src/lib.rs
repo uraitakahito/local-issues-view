@@ -20,14 +20,15 @@ mod tests {
     #[test]
     fn 名と版() {
         assert_eq!(NAME, "local-issues-view");
-        // 版は `<数>.<数>.<数>` の形。
-        let parts: Vec<&str> = VERSION.split('.').collect();
+        // 版は `<数>.<数>.<数>` の形か、rc の `<数>.<数>.<数>-rc.<数>` の形（docs/src/release.md の「rc」）。
+        let (core, rc) = match VERSION.split_once("-rc.") {
+            Some((core, rc)) => (core, Some(rc)),
+            None => (VERSION, None),
+        };
+        let number = |p: &str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
+        let parts: Vec<&str> = core.split('.').collect();
         assert_eq!(parts.len(), 3, "{VERSION}");
-        assert!(
-            parts
-                .iter()
-                .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())),
-            "{VERSION}"
-        );
+        assert!(parts.iter().all(|p| number(p)), "{VERSION}");
+        assert!(rc.is_none_or(number), "{VERSION}");
     }
 }
