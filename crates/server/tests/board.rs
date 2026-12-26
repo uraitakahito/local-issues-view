@@ -187,7 +187,7 @@ fn assert_failed(status: StatusCode, headers: &HeaderMap, body: &str, why: Text)
         .with("why", why);
     let problem = problem(headers, body, "Unavailable");
     assert_eq!(problem.why, expected);
-    // 聞く先の URL と、呼ぶ先の誤りの字は、答えに出さない。
+    // 聞く先の URL と、呼ぶ先の誤りの字は、答えに出さない（例外は、次の印を断られた時の detail だけ。下の試験）。
     assert!(!body.contains("127.0.0.1"), "{body}");
 }
 
@@ -304,7 +304,19 @@ async fn 知らない字の答えは_読めない答えとする() {
     for (field, value) in [
         ("status", json!("closed")),
         ("key", json!("EXAMPLE-1")),
-        ("expectedWait", json!({"kind": "review", "minutes": 5})),
+        ("expectedWait", json!({"kind": "build", "minutes": 0})),
+        ("expectedWait", json!({"kind": "build"})),
+        ("createdAt", json!(null)),
+        (
+            "raised",
+            json!({"at": "2026-12-26T00:00:00Z", "by": "example-ceo"}),
+        ),
+        (
+            "links",
+            json!([{"target": "EXAMPLE-1", "kind": "related", "ref": {
+                "key": "EXAMPLE-1", "tool": "jira", "title": "見本", "state": "To Do", "copiedAt": "2026-12-02T00:00:00Z",
+            }}]),
+        ),
         ("links", json!([{"target": "local-2", "kind": "blocks"}])),
     ] {
         let routes = Router::new().route(
@@ -318,6 +330,25 @@ async fn 知らない字の答えは_読めない答えとする() {
         let (status, headers, body, _fake) = board_on(routes).await;
         assert_failed(status, &headers, &body, Text::new("upstream-unreadable"));
     }
+}
+
+#[tokio::test]
+async fn 知らない待ちの種類は_課題を落とさず_other_にする() {
+    let routes = Router::new().route(
+        "/issues",
+        route(|| async {
+            let mut one = issue(1, vec![]);
+            one["expectedWait"] = json!({"kind": "review", "minutes": 5});
+            json(StatusCode::OK, &page(vec![one], None).to_string())
+        }),
+    );
+    let (status, _, body, _fake) = board_on(routes).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let board: Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(
+        board["issues"][0]["expectedWait"],
+        json!({"kind": "other", "minutes": 5})
+    );
 }
 
 #[tokio::test]

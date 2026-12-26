@@ -105,15 +105,18 @@ pub enum WaitKind {
     Build,
     /// 置く・起こし直す。
     Deploy,
+    /// ほかの字（local-issues が種類を足した時）。画面は「待ち」とだけ出す。local-issues は種類を enum でなく字で持つので、
+    /// 知らない字でも課題を落とさない（計画の「local-issues と揃える所」）。
+    Other,
 }
 
 impl WaitKind {
-    /// local-issues の字（`build`・`deploy`）。ほかの字は `None`。
-    pub fn parse(text: &str) -> Option<Self> {
+    /// local-issues の字（`build`・`deploy`）。ほかの字は [`WaitKind::Other`]。
+    pub fn parse(text: &str) -> Self {
         match text {
-            "build" => Some(Self::Build),
-            "deploy" => Some(Self::Deploy),
-            _ => None,
+            "build" => Self::Build,
+            "deploy" => Self::Deploy,
+            _ => Self::Other,
         }
     }
 }
@@ -401,8 +404,8 @@ mod tests {
                         link("t-ab12", LinkKind::Related),
                     ],
                 ),
-                // local-1 から local-3 へ、種類の違う結びが 2 つ: 1 つに数える。
                 issue("local-3", vec![link("local-1", LinkKind::PartOf)]),
+                // local-4 から local-3 へ、種類の違う結びが 2 つ: 1 つに数える。
                 issue(
                     "local-4",
                     vec![
@@ -534,7 +537,7 @@ mod tests {
         assert_eq!(Status::parse("closed"), None);
         assert_eq!(LinkKind::parse("blocked_by"), Some(LinkKind::BlockedBy));
         assert_eq!(LinkKind::parse("blocks"), None);
-        assert_eq!(WaitKind::parse("deploy"), Some(WaitKind::Deploy));
-        assert_eq!(WaitKind::parse("review"), None);
+        assert_eq!(WaitKind::parse("deploy"), WaitKind::Deploy);
+        assert_eq!(WaitKind::parse("review"), WaitKind::Other);
     }
 }

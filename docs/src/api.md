@@ -57,11 +57,11 @@ local-issues の課題の一覧（`ListIssues`）を、1 ページ 100 で、次
 
 - 時刻（`asOf`・`createdAt`・`raised.at`）は、みな UNIX のミリ秒。`asOf` は、server が読み終えた時刻。
 - `issues` の並びは、local-issues の一覧のまま（上げた印 `raised` のある課題を、上げた時刻の新しい順に頭へ。その後に残りを番号の順）。server も画面も並べ替えない。
-- `status` は `todo`・`in_progress`・`waiting`・`done`。`raised`（`at`・`by`・`words`、在れば `reason`）と `expectedWait`（`kind` は `build` か `deploy`、`minutes` は分）は、無ければ欄ごと無い。
+- `status` は `todo`・`in_progress`・`waiting`・`done`。`raised`（`at`・`by`・`words`、在れば `reason`）と `expectedWait`（`kind` は `build` か `deploy`。local-issues が知らない字を返せば `other`（画面は「待ち」とだけ出す）。`minutes` は分）は、無ければ欄ごと無い。
 - `links` は、その課題から相手への結び（local-issues の並びのまま。相手の Key の順）。`kind` は `related`・`part_of`・`blocked_by`。`peer` は相手の種類で、Key の形で決める: `local`（`local-<数>`）・`task`（`t-` と、小文字の英数字 4 つ）・`external`（ほかのみな。Jira の `ABC-12`・GitHub の `owner/repo#12` など）。
 - `incoming` は、ほかのローカルの課題のうち、その課題に結んでいる物の数（1 つの課題からの結びは、種類が違っても 1 つに数える。自分への結びは数えない）。
 - `peers` は、ローカルでない相手（`task` と `external`）を、初めて出た順（課題の並び、その中の結びの並び）に 1 度ずつ並べた物。`from` は、その相手に結んでいるローカルの課題の番号（課題の並びの順に 1 度ずつ）。外の課題の写し（`tool`・`url`・`title`・`state`）は、どれかの課題の結びに local-issues の写しが在れば、初めの物を使う。無ければ、4 つとも欄ごと無い。
-- local-issues の答えが読めない（番号が `local-<数>` の形でない・状態や種類が上の字でない・時刻が入らない）時は、誤りの答え（訳 `upstream-unreadable`）。途中までの課題は返さない（`incoming` と `peers` が、みなを読まないと決まらないため）。
+- local-issues の答えが読めない（番号が `local-<数>` の形でない・状態や結びの種類が上の字でない・時刻が入らないか 0・待つ分が 1〜1440 の外・上げた人や言葉が空・写しの道具や URL が空）時は、誤りの答え（訳 `upstream-unreadable`）。途中までの課題は返さない（`incoming` と `peers` が、みなを読まないと決まらないため）。
 
 ### 誤り
 
