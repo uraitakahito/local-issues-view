@@ -1,7 +1,7 @@
 //! local-issues-view の server: local-issues の課題と結びを見せる画面を配る所。
 //!
 //! 今あるのは: 設定（[`config`]）・アクセス制御の層（`guard.rs`。断る答えの形は `errors.rs`）・`/healthz`・画面を配るパス
-//! （`/` と、その script・style・wasm・tab の印。`web.rs`）・画面と一緒に配る物の許しの文（`/licenses/<名>`。`licenses.rs`）・
+//! （`/` と見方の `/order`、その script・style・wasm・tab の印。`web.rs`）・画面と一緒に配る物の許しの文（`/licenses/<名>`。`licenses.rs`）・
 //! 画面が読むパス（`/api/board`。`board.rs`。local-issues の課題の一覧を読んで、芯の計算で画面の形にして返す。呼ぶ所は
 //! `upstream.rs`）。
 //! data は持たない（読んだ答えも控えない）。鍵も token も持たない。
@@ -99,6 +99,10 @@ pub fn app_with(config: Config) -> Router {
             asset.path,
             get(move |headers: HeaderMap| web::serve(n, headers)),
         );
+    }
+    // 見方の path（`/order`）も、入口の HTML を配る。
+    for path in web::VIEWS {
+        router = router.route(path, get(|headers: HeaderMap| web::serve(0, headers)));
     }
     router
         // 一番内に置く: パスの答え（画面の file・`/healthz`・`/api/…` の JSON など）だけを、`Accept-Encoding: gzip` の問いに gzip で返す。

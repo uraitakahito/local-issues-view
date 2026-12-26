@@ -11,7 +11,7 @@ pub enum Error {
     NotFound(crate::types::error::NotFound),
     /// 本文が上限より大きい。どの操作の前でも効く。
     PayloadTooLarge(crate::types::error::PayloadTooLarge),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::types::error::Unavailable),
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationError(crate::types::error::ValidationError),
@@ -173,7 +173,7 @@ impl From<crate::operation::create_issue::CreateIssueError> for Error {
 impl<R>
     From<
         ::aws_smithy_runtime_api::client::result::SdkError<
-            crate::operation::get_company_owners::GetCompanyOwnersError,
+            crate::operation::get_allowed_owners::GetAllowedOwnersError,
             R,
         >,
     > for Error
@@ -182,7 +182,7 @@ where
 {
     fn from(
         err: ::aws_smithy_runtime_api::client::result::SdkError<
-            crate::operation::get_company_owners::GetCompanyOwnersError,
+            crate::operation::get_allowed_owners::GetAllowedOwnersError,
             R,
         >,
     ) -> Self {
@@ -197,22 +197,22 @@ where
         }
     }
 }
-impl From<crate::operation::get_company_owners::GetCompanyOwnersError> for Error {
-    fn from(err: crate::operation::get_company_owners::GetCompanyOwnersError) -> Self {
+impl From<crate::operation::get_allowed_owners::GetAllowedOwnersError> for Error {
+    fn from(err: crate::operation::get_allowed_owners::GetAllowedOwnersError) -> Self {
         match err {
-            crate::operation::get_company_owners::GetCompanyOwnersError::Forbidden(inner) => {
+            crate::operation::get_allowed_owners::GetAllowedOwnersError::Forbidden(inner) => {
                 Error::Forbidden(inner)
             }
-            crate::operation::get_company_owners::GetCompanyOwnersError::PayloadTooLarge(inner) => {
+            crate::operation::get_allowed_owners::GetAllowedOwnersError::PayloadTooLarge(inner) => {
                 Error::PayloadTooLarge(inner)
             }
-            crate::operation::get_company_owners::GetCompanyOwnersError::InternalError(inner) => {
+            crate::operation::get_allowed_owners::GetAllowedOwnersError::InternalError(inner) => {
                 Error::InternalError(inner)
             }
-            crate::operation::get_company_owners::GetCompanyOwnersError::Unavailable(inner) => {
+            crate::operation::get_allowed_owners::GetAllowedOwnersError::Unavailable(inner) => {
                 Error::Unavailable(inner)
             }
-            crate::operation::get_company_owners::GetCompanyOwnersError::Unhandled(inner) => {
+            crate::operation::get_allowed_owners::GetAllowedOwnersError::Unhandled(inner) => {
                 Error::Unhandled(inner)
             }
         }
@@ -571,57 +571,6 @@ impl From<crate::operation::raise_issue::RaiseIssueError> for Error {
                 Error::Unavailable(inner)
             }
             crate::operation::raise_issue::RaiseIssueError::Unhandled(inner) => {
-                Error::Unhandled(inner)
-            }
-        }
-    }
-}
-impl<R>
-    From<
-        ::aws_smithy_runtime_api::client::result::SdkError<
-            crate::operation::set_company_owners::SetCompanyOwnersError,
-            R,
-        >,
-    > for Error
-where
-    R: Send + Sync + std::fmt::Debug + 'static,
-{
-    fn from(
-        err: ::aws_smithy_runtime_api::client::result::SdkError<
-            crate::operation::set_company_owners::SetCompanyOwnersError,
-            R,
-        >,
-    ) -> Self {
-        match err {
-            ::aws_smithy_runtime_api::client::result::SdkError::ServiceError(context) => {
-                Self::from(context.into_err())
-            }
-            _ => Error::Unhandled(crate::error::sealed_unhandled::Unhandled {
-                meta: ::aws_smithy_types::error::metadata::ProvideErrorMetadata::meta(&err).clone(),
-                source: err.into(),
-            }),
-        }
-    }
-}
-impl From<crate::operation::set_company_owners::SetCompanyOwnersError> for Error {
-    fn from(err: crate::operation::set_company_owners::SetCompanyOwnersError) -> Self {
-        match err {
-            crate::operation::set_company_owners::SetCompanyOwnersError::ValidationError(inner) => {
-                Error::ValidationError(inner)
-            }
-            crate::operation::set_company_owners::SetCompanyOwnersError::Forbidden(inner) => {
-                Error::Forbidden(inner)
-            }
-            crate::operation::set_company_owners::SetCompanyOwnersError::PayloadTooLarge(inner) => {
-                Error::PayloadTooLarge(inner)
-            }
-            crate::operation::set_company_owners::SetCompanyOwnersError::InternalError(inner) => {
-                Error::InternalError(inner)
-            }
-            crate::operation::set_company_owners::SetCompanyOwnersError::Unavailable(inner) => {
-                Error::Unavailable(inner)
-            }
-            crate::operation::set_company_owners::SetCompanyOwnersError::Unhandled(inner) => {
                 Error::Unhandled(inner)
             }
         }

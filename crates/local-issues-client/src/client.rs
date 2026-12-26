@@ -137,7 +137,7 @@ mod create_issue;
 /// ```
 pub mod customize;
 
-mod get_company_owners;
+mod get_allowed_owners;
 
 mod get_health;
 
@@ -152,8 +152,6 @@ mod lower_issue;
 mod put_external_ref;
 
 mod raise_issue;
-
-mod set_company_owners;
 
 mod unlink_issue;
 

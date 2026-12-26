@@ -7,8 +7,11 @@ import { body, collectProblems, openReady } from './helpers';
 test('星図は /api/board を読み、済みを隠した課題 10 個と、上げた課題 3 つを出す（console の誤りは 0）', async ({ page }) => {
   const problems = collectProblems(page);
   await openReady(page);
+  await expect(body(page)).toHaveAttribute('data-view', 'chart');
   await expect(body(page)).toHaveAttribute('data-board', 'ready');
   await expect(body(page)).toHaveAttribute('data-issues', '10');
+  // 先回りの板の欄は、星図では空。
+  await expect(body(page)).toHaveAttribute('data-order', '');
   await expect(body(page)).toHaveAttribute('data-raised', '3');
   await expect(body(page)).toHaveAttribute('data-issue', '');
   // 光る物を描く shader が WebGL2 で動いた（動かなければ、wgpu が console に誤りを出す）。

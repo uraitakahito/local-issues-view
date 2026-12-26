@@ -1,4 +1,4 @@
-//! 画面を配るパス: `/`（HTML）・`/app.css`・`/boot.js`・`/favicon.svg`・`/screen.js`・`/screen_bg.wasm`。
+//! 画面を配るパス: `/`（HTML。見方の `/order` も同じ物）・`/app.css`・`/boot.js`・`/favicon.svg`・`/screen.js`・`/screen_bg.wasm`。
 //! - どれも、決まった Content-Type・`Cache-Control: no-cache`・中身の写しの `ETag`（`If-None-Match` が合えば 304）。
 //! - `Accept-Encoding: gzip` の問いには gzip で返す。アクセス制御の層が断る答えは、そのまま。
 //! - `HEAD` の答えの header は、`GET` と同じ。
@@ -132,6 +132,35 @@ async fn 配る道は_決まった_content_type_と_no_cache_と_etag_を付け_
     unique.sort();
     unique.dedup();
     assert_eq!(unique.len(), etags.len(), "{etags:?}");
+}
+
+#[tokio::test]
+async fn 先回りの板の_order_も入口と同じ_html_を配り_結びの織物の_weave_はまだ無い() {
+    let app = app();
+    let (_, root_headers, root) = get(&app, "/").await;
+    let (status, headers, body) = get(&app, "/order").await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, root);
+    for name in [
+        header::CONTENT_TYPE,
+        header::CACHE_CONTROL,
+        header::ETAG,
+        header::CONTENT_SECURITY_POLICY,
+    ] {
+        assert_eq!(
+            text(&headers, &name),
+            text(&root_headers, &name),
+            "{name:?}"
+        );
+    }
+    assert_eq!(
+        text(&headers, &header::CONTENT_SECURITY_POLICY),
+        Some(local_issues_view::CSP)
+    );
+    for path in ["/weave", "/order/", "/order/x"] {
+        let (status, _, _) = get(&app, path).await;
+        assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+    }
 }
 
 #[tokio::test]

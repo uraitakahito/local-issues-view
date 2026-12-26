@@ -22,7 +22,7 @@ impl crate::operation::check_outbound::builders::CheckOutboundInputBuilder {
 }
 /// Fluent builder constructing a request to `CheckOutbound`.
 ///
-/// 外へ出す字が、ローカルの課題を写していないかを当てる（roster の guard と push が呼ぶ）。 - 当てるのは、的が会社の owner の repo（`repo` の owner が `SetCompanyOwners` の一覧に在る）か、`gist: true` の時だけ。 ほかの的では当てず、`checked` が false。 - 当たる物: 字の中の `local-&lt;数&gt;`（大文字・小文字を問わない。在る課題かは問わない）と、8 字以上の課題の題（大文字・小文字を問わない）。 - 字は本文で受け、記録にも DB にも残さない。答えも字を返さず、当たった課題の番号だけを返す。
+/// 外へ出す字が、ローカルの課題を写していないかを当てる（roster の guard と push が呼ぶ）。 - 当てないのは、的が出してよい owner の repo（`repo` の owner が `GetAllowedOwners` の一覧に在る）の時だけで、`checked` が false。 ほかの的（一覧に無い owner の repo・`repo` が無い・`gist: true`）と、一覧が空の時は、いつも当てる。 - 当たる物: 字の中の `local-&lt;数&gt;`（大文字・小文字を問わない。在る課題かは問わない）と、8 字以上の課題の題（大文字・小文字を問わない）。 - 字は本文で受け、記録にも DB にも残さない。答えも字を返さず、当たった課題の番号だけを返す。
 #[derive(::std::clone::Clone, ::std::fmt::Debug)]
 pub struct CheckOutboundFluentBuilder {
     handle: ::std::sync::Arc<crate::client::Handle>,
@@ -145,17 +145,17 @@ impl CheckOutboundFluentBuilder {
     pub fn get_repo(&self) -> &::std::option::Option<::std::string::String> {
         self.inner.get_repo()
     }
-    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
     pub fn gist(mut self, input: bool) -> Self {
         self.inner = self.inner.gist(input);
         self
     }
-    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
     pub fn set_gist(mut self, input: ::std::option::Option<bool>) -> Self {
         self.inner = self.inner.set_gist(input);
         self
     }
-    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
     pub fn get_gist(&self) -> &::std::option::Option<bool> {
         self.inner.get_gist()
     }

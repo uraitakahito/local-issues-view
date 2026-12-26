@@ -1,4 +1,5 @@
-//! 画面を配るパス: `/`（HTML）・`/app.css`・`/boot.js`・`/favicon.svg`・`/screen.js`・`/screen_bg.wasm`。
+//! 画面を配るパス: `/`（HTML）・`/app.css`・`/boot.js`・`/favicon.svg`・`/screen.js`・`/screen_bg.wasm`。入口の HTML は、
+//! 見方の path（[`VIEWS`]。今は先回りの板の `/order`）でも同じ物を配る（画面が path を読んで見方を決める）。
 //!
 //! 配る file は、binary に埋め込む。HTML・CSS・起こす script・tab の印は `web-src/` の物。`screen.js` と `screen_bg.wasm` は、
 //! 画面の crate を build した物（`ci/build-web.sh` が `web/` に置く）で、無ければ `build.rs` が代わりの物を用意する（[`KIND`]）。
@@ -58,6 +59,9 @@ pub(crate) const ASSETS: [Asset; 6] = [
         body: include_bytes!(concat!(env!("OUT_DIR"), "/screen_bg.wasm")),
     },
 ];
+
+/// 入口の HTML（[`ASSETS`] の初め）を、`/` のほかにも配る見方の path。結びの織物（`/weave`）は、足すまで無い（404）。
+pub(crate) const VIEWS: [&str; 1] = ["/order"];
 
 /// 配る file ごとの `ETag`（[`ASSETS`] と同じ並び。初めて要る時に 1 度だけ量る）。
 static ETAGS: LazyLock<[HeaderValue; 6]> = LazyLock::new(|| {

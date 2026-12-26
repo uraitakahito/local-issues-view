@@ -16,6 +16,21 @@ filter-raised = 上げた
 filter-waiting = 待ち
 filter-outside = 外の課題
 
+# 先回りの板
+order-list = 先に始める順
+order-axis = 今から始めた時の待ちの見込み
+order-now = 今
+order-tick = { $hours } 時間後
+order-raised = 上げた: { $words }
+order-wait-build = build の待ち { $length }
+order-wait-deploy = 置く・起こし直す待ち { $length }
+order-wait-other = 待ち { $length }
+order-bar = { $key } の待ち { $length }
+order-minutes = { $minutes } 分
+order-hours = { $hours } 時間
+order-hours-minutes = { $hours } 時間 { $minutes } 分
+order-legend-bar = 橙の帯 = 今から始めた時の待ちの見込み
+
 # 課題の読み
 chart-loading = 課題を読んでいます…
 chart-failed = 課題を読めません

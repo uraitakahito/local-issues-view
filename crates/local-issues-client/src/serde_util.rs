@@ -50,8 +50,8 @@ pub(crate) fn check_outbound_output_output_correct_errors(
     if builder.checked.is_none() {
         builder.checked = Some(Default::default())
     }
-    if builder.owners_set.is_none() {
-        builder.owners_set = Some(Default::default())
+    if builder.allowed_set.is_none() {
+        builder.allowed_set = Some(Default::default())
     }
     if builder.matches.is_none() {
         builder.matches = Some(Default::default())
@@ -73,9 +73,9 @@ pub(crate) fn create_issue_output_output_correct_errors(
     builder
 }
 
-pub(crate) fn get_company_owners_output_output_correct_errors(
-    mut builder: crate::operation::get_company_owners::builders::GetCompanyOwnersOutputBuilder,
-) -> crate::operation::get_company_owners::builders::GetCompanyOwnersOutputBuilder {
+pub(crate) fn get_allowed_owners_output_output_correct_errors(
+    mut builder: crate::operation::get_allowed_owners::builders::GetAllowedOwnersOutputBuilder,
+) -> crate::operation::get_allowed_owners::builders::GetAllowedOwnersOutputBuilder {
     if builder.owners.is_none() {
         builder.owners = Some(Default::default())
     }
@@ -181,15 +181,6 @@ pub(crate) fn raise_issue_output_output_correct_errors(
                 .build()
                 .ok()
         }
-    }
-    builder
-}
-
-pub(crate) fn set_company_owners_output_output_correct_errors(
-    mut builder: crate::operation::set_company_owners::builders::SetCompanyOwnersOutputBuilder,
-) -> crate::operation::set_company_owners::builders::SetCompanyOwnersOutputBuilder {
-    if builder.owners.is_none() {
-        builder.owners = Some(Default::default())
     }
     builder
 }

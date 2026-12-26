@@ -17,6 +17,21 @@ filter-raised = Raised
 filter-waiting = Waiting
 filter-outside = Linked outside
 
+# The order board
+order-list = Start in this order
+order-axis = Expected wait if started now
+order-now = now
+order-tick = +{ $hours } h
+order-raised = Raised: { $words }
+order-wait-build = build wait { $length }
+order-wait-deploy = deploy or restart wait { $length }
+order-wait-other = wait { $length }
+order-bar = { $key } wait { $length }
+order-minutes = { $minutes } min
+order-hours = { $hours } h
+order-hours-minutes = { $hours } h { $minutes } min
+order-legend-bar = orange bar = expected wait if started now
+
 # Reading the issues
 chart-loading = Loading the issues…
 chart-failed = Cannot read the issues
