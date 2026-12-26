@@ -5,7 +5,7 @@
 //! - `only`: 絞り（`raised`・`waiting`・`outside`。無ければ、すべて）。[`Only`]。
 //!
 //! ほかの引数と、知らない値は読まず、URL を組み直す時に落とす。
-use local_issues_view_core::board::{BoardIssue, PeerKind, Status};
+use local_issues_view_core::board::{Board, BoardIssue, PeerKind, Status};
 
 /// URL の引数。
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -78,6 +78,26 @@ impl Query {
         query
     }
 
+    /// 選んだ課題が隠れていれば、見えるようにする: 済みなら済みも出し、絞りから外れていれば絞りを外す（すべて）。
+    /// 選んだ課題が `board` に無ければ、何もしない。替えたら `true`。
+    pub fn reveal(&mut self, board: &Board) -> bool {
+        let Some(issue) = self
+            .issue
+            .as_ref()
+            .and_then(|key| board.issues.iter().find(|issue| &issue.key == key))
+        else {
+            return false;
+        };
+        let before = self.clone();
+        if issue.status == Status::Done {
+            self.done = true;
+        }
+        if !self.only.keeps(issue) {
+            self.only = Only::All;
+        }
+        *self != before
+    }
+
     /// 見方の path（`/`）に、引数を付けた URL。引数が無ければ path だけ。
     pub fn url(&self, path: &str) -> String {
         let mut pairs = Vec::new();
@@ -127,5 +147,46 @@ mod tests {
         // 形の違う番号と、1 でない done は、無いのと同じ。
         assert_eq!(Query::parse("issue=EXAMPLE-1&done=yes"), Query::default());
         assert_eq!(Query::parse("issue=local-01"), Query::default());
+    }
+
+    #[test]
+    fn 選んだ課題が隠れていれば_済みと絞りを替えて見えるようにする() {
+        use local_issues_view_core::board::{BoardLink, LinkKind};
+        let issue = |n: u32, status: Status, external: bool| BoardIssue {
+            key: format!("local-{n}"),
+            title: String::new(),
+            status,
+            created_at: 1,
+            raised: None,
+            expected_wait: None,
+            links: external
+                .then(|| BoardLink {
+                    target: "EXAMPLE-1".into(),
+                    kind: LinkKind::Related,
+                    peer: PeerKind::External,
+                })
+                .into_iter()
+                .collect(),
+            incoming: 0,
+        };
+        let board = Board {
+            as_of: 1,
+            issues: vec![issue(1, Status::Done, true), issue(2, Status::Todo, false)],
+            peers: Vec::new(),
+        };
+        let mut query = Query::parse("issue=local-1&only=raised");
+        assert!(query.reveal(&board));
+        assert_eq!(query.url("/"), "/?issue=local-1&done=1");
+        // 見えていれば、替えない。
+        let mut query = Query::parse("issue=local-1&done=1&only=outside");
+        assert!(!query.reveal(&board));
+        // 選んでいない・一覧に無い課題は、替えない。
+        let mut query = Query::parse("only=waiting");
+        assert!(!query.reveal(&board));
+        let mut query = Query::parse("issue=local-9&only=waiting");
+        assert!(!query.reveal(&board));
+        let mut query = Query::parse("issue=local-2&only=outside");
+        assert!(query.reveal(&board));
+        assert_eq!(query.only, Only::All);
     }
 }

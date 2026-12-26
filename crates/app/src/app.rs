@@ -3,7 +3,7 @@
 //! HTTP・URL・ブラウザには触れない。頼みたいことは [`Effect`] で出し、外（ブラウザの入口 `web.rs` か、試験）が行う。
 //! 課題と結びは `GET /api/board` から読み、60 秒ごとに読み直す（読み直している間と、読み直せなかった時も、前の答えを出す）。
 use egui::{Button, CentralPanel, Frame, Panel, RichText, Stroke, Ui};
-use local_issues_view_core::board::{Board, Status as IssueStatus};
+use local_issues_view_core::board::Board;
 use local_issues_view_core::{NAME, VERSION};
 
 use crate::chart::draw::{self, Pick};
@@ -24,8 +24,11 @@ const DETAIL: f32 = 240.0;
 pub enum Effect {
     /// server から読む。答えは [`App::answered`] に渡す。
     Fetch(Fetch),
-    /// 今の URL をこの path と引数に替え、履歴に 1 つ積む。
+    /// 今の URL をこの path と引数に替え、履歴に 1 つ積む（使う人が選んだ・替えた時）。
     Push(String),
+    /// 今の URL をこの path と引数に替え、履歴は積まない（画面が自ら直した時。開いた・戻る・進むの後に、選んだ課題が
+    /// 見えるように済みや絞りを替えた）。
+    Replace(String),
 }
 
 /// 画面の今の状態（ブラウザでは `document.body` の `data-` の欄に書く。ブラウザの試験が読む）。
@@ -56,7 +59,8 @@ pub struct App {
     next_id: u64,
     /// 次に読み直す時刻（egui の時刻。秒）。初めの描きで決める。
     next_at: Option<f64>,
-    /// 選んだ課題が済みで、済みを隠していれば、済みを出す（開いた・移った・選んだ後に 1 度、課題が読めてから見る）。
+    /// 選んだ課題が隠れていれば、見えるように済みと絞りを替える（[`Query::reveal`]。開いた・移った・選んだ後に 1 度、課題が
+    /// 読めてから見る）。
     reveal: bool,
 }
 
@@ -140,11 +144,16 @@ impl App {
         }
     }
 
-    /// URL の引数を替え、履歴に積む。
-    fn navigate(&mut self, query: Query) {
+    /// URL の引数を替える。使う人が替えた（`chosen`）なら履歴に積み、画面が自ら直しただけなら今の履歴を替える。
+    fn navigate(&mut self, query: Query, chosen: bool) {
         if query != self.query {
             self.query = query;
-            self.effects.push(Effect::Push(self.query.url("/")));
+            let url = self.query.url("/");
+            self.effects.push(if chosen {
+                Effect::Push(url)
+            } else {
+                Effect::Replace(url)
+            });
         }
     }
 
@@ -238,21 +247,15 @@ impl App {
             Some(Pick::Clear) => query.issue = None,
             None => {}
         }
+        // 使う人が替えたか（直しの前に見る）。
+        let chosen = query != self.query;
         if self.reveal
             && let Some(board) = self.board.data()
         {
             self.reveal = false;
-            let done = |key: &String| {
-                board
-                    .issues
-                    .iter()
-                    .any(|issue| &issue.key == key && issue.status == IssueStatus::Done)
-            };
-            if query.issue.as_ref().is_some_and(done) {
-                query.done = true;
-            }
+            query.reveal(board);
         }
-        self.navigate(query);
+        self.navigate(query, chosen);
     }
 }
 
@@ -274,7 +277,7 @@ mod tests {
             .into_iter()
             .filter_map(|effect| match effect {
                 Effect::Fetch(fetch) => Some(fetch.id),
-                Effect::Push(_) => None,
+                Effect::Push(_) | Effect::Replace(_) => None,
             })
             .collect()
     }

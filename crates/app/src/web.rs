@@ -3,7 +3,7 @@
 //! 画面（[`App`]）を canvas に出す。ここは薄い層:
 //! - ブラウザの言葉（`navigator.language`）と、開いた URL の引数（`location.search`）を渡す。戻る・進む（`popstate`）でも渡し直す。
 //! - 画面の頼み（[`Effect`]）を行う: 同じ源の server の `/api/…` を読む（ブラウザの fetch。CSP の `connect-src 'self'`）・
-//!   URL を替えて履歴に積む。
+//!   URL を替えて履歴に積む（使う人が選んだ時）か、今の履歴を替える（画面が自ら直した時）。
 //! - 画面の今の状態を、`document.body` の `data-` の欄に書く（`data-state`・`data-lang`・`data-board`・`data-issues`・
 //!   `data-raised`・`data-issue`。canvas は DOM を持たないので、ブラウザの試験が読む）。
 //! - 起こしたら canvas に focus を置く（egui は canvas の key だけを聞く）。
@@ -131,18 +131,29 @@ impl Shell {
                 });
             }
             Effect::Push(url) => {
-                let pushed = web_sys::window()
-                    .ok_or_else(|| JsValue::from_str("no window"))
-                    .and_then(|window| window.history())
-                    .and_then(|history| {
-                        history.push_state_with_url(&JsValue::NULL, "", Some(&url))
-                    });
-                if let Err(error) = pushed {
+                if let Err(error) =
+                    history(|history| history.push_state_with_url(&JsValue::NULL, "", Some(&url)))
+                {
                     log::error!("履歴に積めない: {error:?}");
+                }
+            }
+            Effect::Replace(url) => {
+                if let Err(error) = history(|history| {
+                    history.replace_state_with_url(&JsValue::NULL, "", Some(&url))
+                }) {
+                    log::error!("今の履歴を替えられない: {error:?}");
                 }
             }
         }
     }
+}
+
+/// ブラウザの履歴に `change` を行う。
+fn history(change: impl FnOnce(&web_sys::History) -> Result<(), JsValue>) -> Result<(), JsValue> {
+    let history = web_sys::window()
+        .ok_or_else(|| JsValue::from_str("no window"))?
+        .history()?;
+    change(&history)
 }
 
 /// 同じ源の `url` を、ブラウザの fetch で読む。

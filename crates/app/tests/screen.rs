@@ -181,7 +181,7 @@ fn 絞りは_1_つを選び_出す課題を絞って_url_に残す() {
 }
 
 #[test]
-fn 済みを隠したまま済みの課題を選ぶと_済みも出す() {
+fn 開いた_戻った課題が済みなら_済みも出して今の履歴を替え_積まない() {
     let mut harness = common::loaded("?issue=local-5");
     let status = harness.state().status();
     assert_eq!(
@@ -191,7 +191,42 @@ fn 済みを隠したまま済みの課題を選ぶと_済みも出す() {
     harness.get_by_label("local-5 見本の課題 E");
     assert_eq!(
         harness.state_mut().take_effects(),
-        [Effect::Push("/?issue=local-5&done=1".into())]
+        [Effect::Replace("/?issue=local-5&done=1".into())]
+    );
+
+    // 戻るで、済みを隠した URL に来た: 直すが、履歴は積まない。
+    let mut harness = common::loaded("");
+    harness.state_mut().moved("?issue=local-5");
+    harness.run();
+    assert_eq!(harness.state().status().issues, "4");
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Replace("/?issue=local-5&done=1".into())]
+    );
+}
+
+#[test]
+fn 選んだ課題が絞りから外れれば絞りを外し_開いた時は替え_選んだ時は積む() {
+    // 開いた: local-1 は上げていないので、上げたの絞りを外す。
+    let mut harness = common::loaded("?only=raised&issue=local-1");
+    assert_eq!(harness.state().status().issues, "3");
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Replace("/?issue=local-1".into())]
+    );
+
+    // 選んだ: 待ちに絞って local-2 を選んだ所から、右の板の local-1（進行中）へ移る。
+    let mut harness = common::loaded("?issue=local-2&only=waiting");
+    assert_eq!(harness.state().status().issues, "1");
+    assert!(harness.state_mut().take_effects().is_empty());
+    harness
+        .get_by_label("local-1 見本の課題 A（進行中）")
+        .click();
+    harness.run();
+    assert_eq!(harness.state().status().issues, "3");
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Push("/?issue=local-1".into())]
     );
 }
 
