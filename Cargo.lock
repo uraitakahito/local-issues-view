@@ -1857,7 +1857,7 @@ checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
 
 [[package]]
 name = "local-issues-view"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aws-smithy-http-client",
  "aws-smithy-runtime-api",
@@ -1881,7 +1881,7 @@ dependencies = [
 
 [[package]]
 name = "local-issues-view-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "eframe",
  "egui",
@@ -1900,7 +1900,7 @@ dependencies = [
 
 [[package]]
 name = "local-issues-view-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1908,7 +1908,7 @@ dependencies = [
 
 [[package]]
 name = "local-issues-view-weave"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "js-sys",
  "local-issues-view-core",
