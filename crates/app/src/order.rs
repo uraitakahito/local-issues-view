@@ -10,7 +10,7 @@
 //! 試験とブラウザの読み上げが名で引けるように、部品の名（accesskit の label）も付ける。
 use egui::{
     Color32, FontId, Id, Pos2, Rangef, Rect, Role, ScrollArea, Sense, Stroke, StrokeKind, Ui,
-    WidgetInfo, pos2, vec2,
+    UiBuilder, WidgetInfo, pos2, vec2,
 };
 use local_issues_view_core::board::{Board, BoardIssue, PeerKind, Status, Wait, WaitKind};
 
@@ -174,7 +174,15 @@ pub fn show(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
             let rect =
                 Rect::from_min_size(pos2(area.left() + PAD, top + 4.0), vec2(card_w, ROW - 8.0));
             let chosen = selected == Some(issue.key.as_str());
-            if card(ui, board, issue, n + 1, rect, chosen) {
+            // 札の字は札の中で切る（窓が狭くて札を縮めた時に、長い上げた言葉が時の軸と帯に重ならない）。
+            let clip = rect.intersect(ui.clip_rect());
+            let pressed = ui
+                .scope_builder(UiBuilder::new().max_rect(rect), |ui| {
+                    ui.set_clip_rect(clip);
+                    card(ui, board, issue, n + 1, rect, chosen)
+                })
+                .inner;
+            if pressed {
                 pick = Some(Pick::Issue(issue.key.clone()));
             }
             if let Some(wait) = bar_wait(issue) {

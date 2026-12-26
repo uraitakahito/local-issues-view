@@ -6,6 +6,7 @@
 
 - 案 3 結びの織物（`/weave`。AI-121）。egui を使わない 2 つ目の wasm（`crates/weave`）で、WebGL2 に直に描く（GLSL ES 3.00）。横の糸がローカルの課題（`/api/board` の並びのまま。済みは隠す）、縦の糸がローカルでない相手（外の課題と t- の課題。糸の下に結ぶ課題の数）、交わる所の光る結び目が結び（色は結びの種類）、ローカルの課題どうしの結びは右の端を括る弧。上げた課題は白く太い糸、待ちの課題の糸はゆっくり明滅する。地は紫の夜。字（上の帯・糸の名・右の板・凡例）は canvas の上の HTML なので、選べて検索できる。済み・絞り・選び（`done=1`・`only=`・`issue=`）と右の板はほかの見方と同じ。上の帯の「結びの織物」は押せるようになり、URL の引数をそのままに `/weave` を開く（「準備中」の字は外した）。
 - server: `/weave` で結びの織物の入口（`/` と同じ CSP）と、その style・起こす script・wasm（`/weave.css`・`/weave-boot.js`・`/weave.js`・`/weave_bg.wasm`）を配る。許しの文に `local-issues-view-weave.third-party.txt` を足した（image の `/licenses` は file 7 つ。`/licenses/` でも返す）。
+- 先回りの板: 札の字は札の中で切る（窓が狭くて札を縮めた時に、長い上げた言葉が時の軸と帯に重ならない）。
 - URL の引数を読む所（`query`）を、2 つの画面が使うので芯（`crates/core`）に移した。
 - ブラウザの試験が読む欄に、結びの織物の `data-rows`・`data-columns`・`data-knots`・`data-arcs` を足した（`data-view` は `weave` も）。
 
