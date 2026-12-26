@@ -26,13 +26,13 @@ RUN set -eu; arch="$(uname -m)"; \
 RUN rustup target add wasm32-unknown-unknown
 WORKDIR /src
 COPY . .
-# 画面（crates/app）を wasm にして、crates/server/web/ に置く。wasm-bindgen の CLI は、script の中の表の digest と
+# 2 つの画面（egui の crates/app と、結びの織物の crates/weave）を wasm にして、crates/server/web/ に置く。wasm-bindgen の CLI は、script の中の表の digest と
 # 突き合わせて取る（alpine は musl なので、取るのは aarch64-unknown-linux-musl か x86_64-unknown-linux-musl の物）。
 RUN ci/build-web.sh
 # 上の画面を埋め込む（crates/server/build.rs）。画面が無いと代わりの物が埋め込まれるが、その image は
 # ci/smoke-image.sh が通さない（/healthz の web が built であることを見る）。
 RUN cargo build --release --locked -p local-issues-view
-# 許しの文: 第三者の crate の一覧（cargo-about。about.toml・about.hbs。server と画面の wasm の 2 つ）・Rust の std と
+# 許しの文: 第三者の crate の一覧（cargo-about。about.toml・about.hbs。server と、2 つの画面の wasm の 3 つ）・Rust の std と
 # その依存（toolchain が持つ COPYRIGHT-library.html）・static に入る musl libc（licenses/musl-COPYRIGHT）・
 # LICENSE も authors も持たない crate の著作権の行（licenses/third-party-holders.txt）・local-issues-view 自身の LICENSE。
 # --frozen（offline）にするため、先に cargo fetch で全ての target の crate を取る。
@@ -41,6 +41,8 @@ RUN cargo fetch --locked && mkdir /licenses \
       -o /licenses/local-issues-view-server.third-party.txt about.hbs \
  && cargo about generate --frozen --fail -m crates/app/Cargo.toml --target wasm32-unknown-unknown \
       -o /licenses/local-issues-view-web.third-party.txt about.hbs \
+ && cargo about generate --frozen --fail -m crates/weave/Cargo.toml --target wasm32-unknown-unknown \
+      -o /licenses/local-issues-view-weave.third-party.txt about.hbs \
  && cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" /licenses/rust-std-COPYRIGHT.html \
  && cp licenses/musl-COPYRIGHT licenses/third-party-holders.txt /licenses/ \
  && cp LICENSE /licenses/local-issues-view-LICENSE

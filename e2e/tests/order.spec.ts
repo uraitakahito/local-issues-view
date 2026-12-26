@@ -40,8 +40,3 @@ test('URL の引数は星図と同じ: 済みも出し（done=1）、課題を�
   await expect(body(page)).toHaveAttribute('data-issue', 'local-9');
   expect(problems).toEqual([]);
 });
-
-test('結びの織物（/weave）は、まだ無い（404）', async ({ request }) => {
-  const response = await request.get('/weave');
-  expect(response.status()).toBe(404);
-});

@@ -1,6 +1,6 @@
 //! 画面と一緒に browser へ配る物の許しの文を返すパス: `GET /licenses/<名>`。
 //!
-//! 画面（wasm）には、第三者の crate（egui など。font を含む）と Rust の std の code が入る。それらの許しの文は、
+//! 画面（2 つの wasm。egui の画面と結びの織物）には、第三者の crate（egui・wasm-bindgen など。font を含む）と Rust の std の code が入る。それらの許しの文は、
 //! image の build の段で作って `/licenses` に置いてある（`Containerfile`）。このパスは、その folder の file のうち、
 //! 下の [`FILES`] の名だけを読んで返す（ほかの名は 404。名から path を組み立てない）。file が無い時（手元の
 //! `cargo run` など、image の外）も 404。読むのは問いの来た時（binary に埋めない）。
@@ -30,9 +30,15 @@ struct File {
 
 /// 返す file。browser に届く物（画面の wasm に入る物）の許しの文だけ。server の binary だけに入る物の一覧
 /// （`local-issues-view-server.third-party.txt`）と musl の文は、image の `/licenses` にだけ置く。
-const FILES: [File; 2] = [
+const FILES: [File; 3] = [
     File {
         name: "local-issues-view-web.third-party.txt",
+        content_type: "text/plain; charset=utf-8",
+        csp: None,
+    },
+    // 結びの織物（2 つ目の wasm。`crates/weave`）に入る crate の一覧。
+    File {
+        name: "local-issues-view-weave.third-party.txt",
         content_type: "text/plain; charset=utf-8",
         csp: None,
     },

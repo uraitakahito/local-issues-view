@@ -4,7 +4,8 @@
 //! - ブラウザの言葉（`navigator.language`）と、開いた URL の path と引数（`location.pathname`・`location.search`）を渡す。
 //!   戻る・進む（`popstate`）でも渡し直す。
 //! - 画面の頼み（[`Effect`]）を行う: 同じ源の server の `/api/…` を読む（ブラウザの fetch。CSP の `connect-src 'self'`）・
-//!   URL を替えて履歴に積む（使う人が選んだ時）か、今の履歴を替える（画面が自ら直した時）。
+//!   URL を替えて履歴に積む（使う人が選んだ時）か、今の履歴を替える（画面が自ら直した時）・別の page（結びの織物）を
+//!   この tab で開く。
 //! - 画面の今の状態を、`document.body` の `data-` の欄に書く（`data-state`・`data-lang`・`data-view`・`data-board`・
 //!   `data-issues`・`data-raised`・`data-issue`・`data-order`・`data-bars`。canvas は DOM を持たないので、ブラウザの試験が読む）。
 //! - 起こしたら canvas に focus を置く（egui は canvas の key だけを聞く）。
@@ -143,6 +144,14 @@ impl Shell {
                     history.replace_state_with_url(&JsValue::NULL, "", Some(&url))
                 }) {
                     log::error!("今の履歴を替えられない: {error:?}");
+                }
+            }
+            Effect::Open(url) => {
+                let opened = web_sys::window()
+                    .ok_or_else(|| JsValue::from_str("no window"))
+                    .and_then(|window| window.location().assign(&url));
+                if let Err(error) = opened {
+                    log::error!("{url} を開けない: {error:?}");
                 }
             }
         }

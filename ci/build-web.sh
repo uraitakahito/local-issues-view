@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# 画面（crates/app）を WebAssembly にして、server が埋め込む置き場（crates/server/web/。git は無視）に置く。
-#   1. cargo build --release --locked --target wasm32-unknown-unknown -p local-issues-view-app
+# 2 つの画面（egui の画面 crates/app と、結びの織物 crates/weave）を WebAssembly にして、server が埋め込む置き場
+# （crates/server/web/。git は無視）に置く。
+#   1. cargo build --release --locked --target wasm32-unknown-unknown -p local-issues-view-app -p local-issues-view-weave
 #      （この build だけ、release の profile の strip を debuginfo にする。下の 3）
-#   2. wasm-bindgen --target web --no-typescript --out-dir crates/server/web --out-name screen <1 の wasm>
-#      （名の節と、作った道具の節は落とす）→ crates/server/web/screen.js と screen_bg.wasm
-# 出す名を screen にするのは、crate の名（local_issues_view）のままだと、wasm の中の取り込みの名（./local_issues_view_bg.js の後ろに
-# hex の付いた関数の名が並ぶ所）を、gitleaks が名の「keys」で鍵と見違えて、image の binary の走査（ci/scan-binary.sh）に落ちるため。
-# この後に server を build すると、この 2 つが埋め込まれる（無ければ、代わりの物。crates/server/build.rs）。
+#   2. wasm-bindgen --target web --no-typescript --out-dir crates/server/web --out-name <名> <1 の wasm>
+#      （名の節と、作った道具の節は落とす）→ crates/server/web/screen.js と screen_bg.wasm（egui の画面）、
+#      weave.js と weave_bg.wasm（結びの織物）
+# 出す名を screen・weave にするのは、crate の名（local_issues_view_…）のままだと、wasm の中の取り込みの名（./local_issues_view_…_bg.js の
+# 後ろに hex の付いた関数の名が並ぶ所）を、gitleaks が名の「keys」で鍵と見違えて、image の binary の走査（ci/scan-binary.sh）に落ちるため。
+# この後に server を build すると、この 4 つが埋め込まれる（1 つでも無ければ、みな代わりの物。crates/server/build.rs）。
 # 終わりに、出来た物の大きさ（byte と、gzip 後）を出す。wasm-opt は掛けない。
 #
 # wasm-bindgen の CLI は、Cargo.lock の crate の wasm-bindgen と同じ版でなければ動かない。だから版は Cargo.lock から読み、
@@ -89,27 +91,33 @@ else
   bindgen="$work/cli/$name/wasm-bindgen"
 fi
 
-# 3. 画面を wasm にする。release の profile は strip = true だが、それだと wasm の「使う機能」の節（target_features）まで
-# 落ち、wasm-bindgen が、どの機能が有効かを読めない（そう警告する）。この build だけ、落とすのを debug の字に留め、
-# 名の節は、次の wasm-bindgen に落とさせる。
+# 3. 2 つの画面を wasm にする（1 度の cargo で、2 つの package を build する）。release の profile は strip = true だが、
+# それだと wasm の「使う機能」の節（target_features）まで落ち、wasm-bindgen が、どの機能が有効かを読めない（そう警告する）。
+# この build だけ、落とすのを debug の字に留め、名の節は、次の wasm-bindgen に落とさせる。lto などの profile は、2 つとも同じ。
 cd "$root"
-CARGO_PROFILE_RELEASE_STRIP=debuginfo cargo build --release --locked --target wasm32-unknown-unknown -p local-issues-view-app
-wasm="${CARGO_TARGET_DIR:-$root/target}/wasm32-unknown-unknown/release/local_issues_view_app.wasm"
-[ -f "$wasm" ] || ng "build した wasm が見つからない（${wasm}）"
+CARGO_PROFILE_RELEASE_STRIP=debuginfo cargo build --release --locked --target wasm32-unknown-unknown \
+  -p local-issues-view-app -p local-issues-view-weave
+built="${CARGO_TARGET_DIR:-$root/target}/wasm32-unknown-unknown/release"
 
-# 4. JavaScript から読む形にして、置き場に置く（前の物は消す）。
+# 4. JavaScript から読む形にして、置き場に置く（前の物は消す）。並びは「crate の wasm の名 出す名」。
 rm -rf "$out"
 mkdir -p "$out"
-"$bindgen" --target web --no-typescript --remove-name-section --remove-producers-section \
-  --out-dir "$out" --out-name screen "$wasm"
-for f in screen.js screen_bg.wasm; do
-  [ -f "$out/$f" ] || ng "wasm-bindgen が $f を作らなかった"
+for pair in "local_issues_view_app screen" "local_issues_view_weave weave"; do
+  crate=${pair% *}
+  name=${pair#* }
+  wasm="$built/${crate}.wasm"
+  [ -f "$wasm" ] || ng "build した wasm が見つからない（${wasm}）"
+  "$bindgen" --target web --no-typescript --remove-name-section --remove-producers-section \
+    --out-dir "$out" --out-name "$name" "$wasm"
+  for f in "${name}.js" "${name}_bg.wasm"; do
+    [ -f "$out/$f" ] || ng "wasm-bindgen が $f を作らなかった"
+  done
 done
 
 # 5. 大きさ（server は、Accept-Encoding: gzip の問いに gzip で返す）。
-for f in screen_bg.wasm screen.js; do
+for f in screen_bg.wasm screen.js weave_bg.wasm weave.js; do
   bytes=$(wc -c <"$out/$f" | tr -d ' ')
   zipped=$(gzip -c "$out/$f" | wc -c | tr -d ' ')
   echo "$f: $bytes byte（gzip 後 $zipped byte）"
 done
-echo "ok: 画面を crates/server/web/ に置いた（wasm-bindgen ${version}）"
+echo "ok: 2 つの画面を crates/server/web/ に置いた（wasm-bindgen ${version}）"

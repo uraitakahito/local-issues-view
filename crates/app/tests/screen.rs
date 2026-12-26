@@ -16,20 +16,18 @@ use local_issues_view_core::problem::Problem;
 use local_issues_view_core::text::Text;
 
 #[test]
-fn 上の帯に題と版と_3_つの見方を出し_結びの織物は準備中_読むまでは読んでいる字() {
-    for (lang, version, views, soon, body) in [
+fn 上の帯に題と版と_3_つの見方を出し_どれも押せ_読むまでは読んでいる字() {
+    for (lang, version, views, body) in [
         (
             Lang::Ja,
             format!("版 {VERSION}"),
-            ["結びの星図", "先回りの板"],
-            "結びの織物（準備中）",
+            ["結びの星図", "先回りの板", "結びの織物"],
             "課題を読んでいます…",
         ),
         (
             Lang::En,
             format!("Version {VERSION}"),
-            ["Star chart of links", "Order board"],
-            "Weave of links (coming soon)",
+            ["Star chart of links", "Order board", "Weave of links"],
             "Loading the issues…",
         ),
     ] {
@@ -37,12 +35,11 @@ fn 上の帯に題と版と_3_つの見方を出し_結びの織物は準備中_
         harness.get_by_label("local-issues-view");
         harness.get_by_label(&version);
         for view in views {
-            assert!(!harness.get_by_label(view).accesskit_node().is_disabled());
+            assert!(
+                !harness.get_by_label(view).accesskit_node().is_disabled(),
+                "{view} は押せる"
+            );
         }
-        assert!(
-            harness.get_by_label(soon).accesskit_node().is_disabled(),
-            "{soon} は押せない"
-        );
         harness.get_by_label(body);
         assert_eq!(harness.state().lang(), lang);
         assert_eq!(
@@ -370,11 +367,12 @@ fn 上の帯の見方の名を押すと_url_の引数をそのままに見方を
             .toggled(),
         Some(Toggled::False)
     );
-    assert!(
+    assert_eq!(
         harness
-            .get_by_label("結びの織物（準備中）")
+            .get_by_label("結びの織物")
             .accesskit_node()
-            .is_disabled()
+            .toggled(),
+        Some(Toggled::False)
     );
     harness.get_by_label("結びの星図").click();
     harness.run();
@@ -399,4 +397,20 @@ fn 上の帯の見方の名を押すと_url_の引数をそのままに見方を
     harness.run();
     assert_eq!(harness.state().status().view, "chart");
     assert!(harness.state_mut().take_effects().is_empty());
+}
+
+#[test]
+fn 結びの織物の名を押すと_url_の引数をそのままに_別の_page_の_weave_を開く() {
+    let mut harness = common::loaded_at("/order", "?done=1&issue=local-2&only=waiting");
+    assert!(harness.state_mut().take_effects().is_empty());
+    harness.get_by_label("結びの織物").click();
+    harness.run();
+    // 別の wasm の page なので、この画面の見方と URL は替えず、page ごと開く頼みだけを出す。
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Open(
+            "/weave?issue=local-2&done=1&only=waiting".into()
+        )]
+    );
+    assert_eq!(harness.state().status().view, "order");
 }

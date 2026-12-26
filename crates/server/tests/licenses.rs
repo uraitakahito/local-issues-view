@@ -49,26 +49,25 @@ impl Drop for Dir {
 #[tokio::test]
 async fn 画面の_crate_の一覧を_text_で返す() {
     let dir = Dir::new("web");
-    dir.put(
+    // egui の画面と、結びの織物（2 つ目の wasm）の一覧。
+    for name in [
         "local-issues-view-web.third-party.txt",
-        "Third-party licenses\n",
-    );
-    let (status, headers, body) = send(
-        &dir.app(),
-        get("/licenses/local-issues-view-web.third-party.txt"),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body, "Third-party licenses\n");
-    assert_eq!(
-        headers.get(header::CONTENT_TYPE).unwrap(),
-        "text/plain; charset=utf-8"
-    );
-    assert_eq!(
-        headers.get(header::X_CONTENT_TYPE_OPTIONS).unwrap(),
-        "nosniff"
-    );
-    assert!(headers.get(header::CONTENT_SECURITY_POLICY).is_none());
+        "local-issues-view-weave.third-party.txt",
+    ] {
+        dir.put(name, &format!("Third-party licenses\n{name}\n"));
+        let (status, headers, body) = send(&dir.app(), get(&format!("/licenses/{name}"))).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body, format!("Third-party licenses\n{name}\n"));
+        assert_eq!(
+            headers.get(header::CONTENT_TYPE).unwrap(),
+            "text/plain; charset=utf-8"
+        );
+        assert_eq!(
+            headers.get(header::X_CONTENT_TYPE_OPTIONS).unwrap(),
+            "nosniff"
+        );
+        assert!(headers.get(header::CONTENT_SECURITY_POLICY).is_none());
+    }
 }
 
 #[tokio::test]
@@ -158,6 +157,14 @@ async fn 入口の_html_が_画面の一覧を指す() {
     assert!(
         html.contains(
             "<a id=\"licenses\" href=\"licenses/local-issues-view-web.third-party.txt\">"
+        ),
+        "{html}"
+    );
+    // 結びの織物の入口は、2 つ目の wasm の一覧を指す。
+    let (_, _, html) = send(&dir.app(), get("/weave")).await;
+    assert!(
+        html.contains(
+            "<a id=\"licenses\" href=\"licenses/local-issues-view-weave.third-party.txt\">"
         ),
         "{html}"
     );

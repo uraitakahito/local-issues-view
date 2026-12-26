@@ -9,7 +9,6 @@ version = Version { $version }
 view-chart = Star chart of links
 view-order = Order board
 view-weave = Weave of links
-view-soon = { $view } (coming soon)
 show-done = Show done
 filter = Only
 filter-all = All

@@ -3,6 +3,7 @@
 //! HTTP・URL・ブラウザには触れない。頼みたいことは [`Effect`] で出し、外（ブラウザの入口 `web.rs` か、試験）が行う。
 //! 課題と結びは `GET /api/board` から読み、60 秒ごとに読み直す（読み直している間と、読み直せなかった時も、前の答えを出す）。
 //! 見方は、開いた URL の path で決める（[`View`]。`/` は結びの星図、`/order` は先回りの板）。URL の引数は、どの見方も同じ。
+//! 結びの織物（`/weave`）は別の wasm の page なので、上の帯の名を押すと、page ごと移る（[`Effect::Open`]）。
 use egui::{Button, CentralPanel, Frame, Panel, RichText, Stroke, Ui};
 use local_issues_view_core::board::{Board, BoardIssue};
 use local_issues_view_core::{NAME, VERSION};
@@ -18,10 +19,12 @@ use crate::theme;
 
 /// 読み直す間（秒）。
 pub const REFRESH: f64 = 60.0;
+/// 結びの織物の path（別の wasm の page。`crates/weave`）。
+const WEAVE: &str = "/weave";
 /// 右の板の幅（点）。
 const DETAIL: f32 = 240.0;
 
-/// 見方（URL の path）。結びの織物（`/weave`）は、足すまで無い。
+/// この画面が描く見方（URL の path）。結びの織物（`/weave`）は別の page（[`WEAVE`]）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum View {
     /// 結びの星図（`/`）。
@@ -66,6 +69,8 @@ pub enum Effect {
     /// 今の URL をこの path と引数に替え、履歴は積まない（画面が自ら直した時。開いた・戻る・進むの後に、選んだ課題が
     /// 見えるように済みや絞りを替えた）。
     Replace(String),
+    /// この tab で、別の page（path と引数）を開く（結びの織物。別の wasm なので、この画面の中では移れない）。
+    Open(String),
 }
 
 /// 画面の今の状態（ブラウザでは `document.body` の `data-` の欄に書く。ブラウザの試験が読む）。
@@ -222,8 +227,8 @@ impl App {
     }
 
     /// 描く: 上の帯（製品の名と版と 3 つの見方の名・済みも出す・絞り）、下の凡例、右の板、真ん中に今の見方。
-    /// 見方のうち、今あるのは結びの星図（`/`）と先回りの板（`/order`）。名を押すと、URL の引数をそのままに見方を移る
-    /// （履歴に積む）。結びの織物（`/weave`）は、足すまで「準備中」で押せない。
+    /// 名を押すと、URL の引数をそのままに見方を移る。結びの星図（`/`）と先回りの板（`/order`）は、この画面の中で移り、
+    /// 履歴に積む。結びの織物（`/weave`）は別の page なので、page ごと開く（[`Effect::Open`]）。
     pub fn ui(&mut self, ui: &mut Ui) {
         i18n::set(self.lang);
         let wait = self.tick(ui.input(|input| input.time));
@@ -246,8 +251,10 @@ impl App {
                         view = each;
                     }
                 }
-                let soon = t_with("view-soon", [("view", t("view-weave").into())]);
-                ui.add_enabled(false, Button::new(soon));
+                // 結びの織物は別の page。今の URL の引数を付けて開く。
+                if ui.add(Button::selectable(false, t("view-weave"))).clicked() {
+                    self.effects.push(Effect::Open(self.query.url(WEAVE)));
+                }
                 ui.separator();
                 // 箱の地は帯の色に近いので、縁を付けて見えるようにする。
                 ui.scope(|ui| {
@@ -355,7 +362,7 @@ mod tests {
             .into_iter()
             .filter_map(|effect| match effect {
                 Effect::Fetch(fetch) => Some(fetch.id),
-                Effect::Push(_) | Effect::Replace(_) => None,
+                Effect::Push(_) | Effect::Replace(_) | Effect::Open(_) => None,
             })
             .collect()
     }
