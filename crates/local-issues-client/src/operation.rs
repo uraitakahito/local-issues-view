@@ -6,8 +6,8 @@ pub mod check_outbound;
 /// Types for the `CreateIssue` operation.
 pub mod create_issue;
 
-/// Types for the `GetCompanyOwners` operation.
-pub mod get_company_owners;
+/// Types for the `GetAllowedOwners` operation.
+pub mod get_allowed_owners;
 
 /// Types for the `GetHealth` operation.
 pub mod get_health;
@@ -29,9 +29,6 @@ pub mod put_external_ref;
 
 /// Types for the `RaiseIssue` operation.
 pub mod raise_issue;
-
-/// Types for the `SetCompanyOwners` operation.
-pub mod set_company_owners;
 
 /// Types for the `UnlinkIssue` operation.
 pub mod unlink_issue;

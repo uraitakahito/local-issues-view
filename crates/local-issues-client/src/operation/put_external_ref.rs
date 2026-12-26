@@ -361,7 +361,7 @@ pub enum PutExternalRefError {
     PayloadTooLarge(crate::types::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::types::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::types::error::Unavailable),
     /// An unexpected error occurred (e.g., invalid JSON returned by the service or an unknown error code).
     #[deprecated(

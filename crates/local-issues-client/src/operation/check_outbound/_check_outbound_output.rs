@@ -3,21 +3,21 @@
 #[non_exhaustive]
 #[derive(::std::clone::Clone, ::std::cmp::PartialEq, ::std::fmt::Debug)]
 pub struct CheckOutboundOutput {
-    /// 当てたか（的が会社の owner か gist の時）。
+    /// 当てたか（的が出してよい owner の repo でない時）。
     pub checked: bool,
-    /// 会社の owner の一覧が 1 つ以上在るか（空なら、gist のほかは当てない）。
-    pub owners_set: bool,
+    /// 出してよい owner の一覧が 1 つ以上在るか（空なら、みなの的に当てる）。
+    pub allowed_set: bool,
     /// 当たった物（番号の順）。当てなかった時は空。
     pub matches: ::std::vec::Vec<crate::types::OutboundMatch>,
 }
 impl CheckOutboundOutput {
-    /// 当てたか（的が会社の owner か gist の時）。
+    /// 当てたか（的が出してよい owner の repo でない時）。
     pub fn checked(&self) -> bool {
         self.checked
     }
-    /// 会社の owner の一覧が 1 つ以上在るか（空なら、gist のほかは当てない）。
-    pub fn owners_set(&self) -> bool {
-        self.owners_set
+    /// 出してよい owner の一覧が 1 つ以上在るか（空なら、みなの的に当てる）。
+    pub fn allowed_set(&self) -> bool {
+        self.allowed_set
     }
     /// 当たった物（番号の順）。当てなかった時は空。
     pub fn matches(&self) -> &[crate::types::OutboundMatch] {
@@ -39,39 +39,39 @@ impl CheckOutboundOutput {
 #[non_exhaustive]
 pub struct CheckOutboundOutputBuilder {
     pub(crate) checked: ::std::option::Option<bool>,
-    pub(crate) owners_set: ::std::option::Option<bool>,
+    pub(crate) allowed_set: ::std::option::Option<bool>,
     pub(crate) matches: ::std::option::Option<::std::vec::Vec<crate::types::OutboundMatch>>,
 }
 impl CheckOutboundOutputBuilder {
-    /// 当てたか（的が会社の owner か gist の時）。
+    /// 当てたか（的が出してよい owner の repo でない時）。
     /// This field is required.
     pub fn checked(mut self, input: bool) -> Self {
         self.checked = ::std::option::Option::Some(input);
         self
     }
-    /// 当てたか（的が会社の owner か gist の時）。
+    /// 当てたか（的が出してよい owner の repo でない時）。
     pub fn set_checked(mut self, input: ::std::option::Option<bool>) -> Self {
         self.checked = input;
         self
     }
-    /// 当てたか（的が会社の owner か gist の時）。
+    /// 当てたか（的が出してよい owner の repo でない時）。
     pub fn get_checked(&self) -> &::std::option::Option<bool> {
         &self.checked
     }
-    /// 会社の owner の一覧が 1 つ以上在るか（空なら、gist のほかは当てない）。
+    /// 出してよい owner の一覧が 1 つ以上在るか（空なら、みなの的に当てる）。
     /// This field is required.
-    pub fn owners_set(mut self, input: bool) -> Self {
-        self.owners_set = ::std::option::Option::Some(input);
+    pub fn allowed_set(mut self, input: bool) -> Self {
+        self.allowed_set = ::std::option::Option::Some(input);
         self
     }
-    /// 会社の owner の一覧が 1 つ以上在るか（空なら、gist のほかは当てない）。
-    pub fn set_owners_set(mut self, input: ::std::option::Option<bool>) -> Self {
-        self.owners_set = input;
+    /// 出してよい owner の一覧が 1 つ以上在るか（空なら、みなの的に当てる）。
+    pub fn set_allowed_set(mut self, input: ::std::option::Option<bool>) -> Self {
+        self.allowed_set = input;
         self
     }
-    /// 会社の owner の一覧が 1 つ以上在るか（空なら、gist のほかは当てない）。
-    pub fn get_owners_set(&self) -> &::std::option::Option<bool> {
-        &self.owners_set
+    /// 出してよい owner の一覧が 1 つ以上在るか（空なら、みなの的に当てる）。
+    pub fn get_allowed_set(&self) -> &::std::option::Option<bool> {
+        &self.allowed_set
     }
     /// Appends an item to `matches`.
     ///
@@ -101,7 +101,7 @@ impl CheckOutboundOutputBuilder {
     /// Consumes the builder and constructs a [`CheckOutboundOutput`](crate::operation::check_outbound::CheckOutboundOutput).
     /// This method will fail if any of the following fields are not set:
     /// - [`checked`](crate::operation::check_outbound::builders::CheckOutboundOutputBuilder::checked)
-    /// - [`owners_set`](crate::operation::check_outbound::builders::CheckOutboundOutputBuilder::owners_set)
+    /// - [`allowed_set`](crate::operation::check_outbound::builders::CheckOutboundOutputBuilder::allowed_set)
     /// - [`matches`](crate::operation::check_outbound::builders::CheckOutboundOutputBuilder::matches)
     pub fn build(
         self,
@@ -116,9 +116,9 @@ impl CheckOutboundOutputBuilder {
                         ::aws_smithy_types::error::operation::BuildError::missing_field("checked", "checked was not specified but it is required when building CheckOutboundOutput")
                     )?
                 ,
-                owners_set: self.owners_set
+                allowed_set: self.allowed_set
                     .ok_or_else(||
-                        ::aws_smithy_types::error::operation::BuildError::missing_field("owners_set", "owners_set was not specified but it is required when building CheckOutboundOutput")
+                        ::aws_smithy_types::error::operation::BuildError::missing_field("allowed_set", "allowed_set was not specified but it is required when building CheckOutboundOutput")
                     )?
                 ,
                 matches: self.matches

@@ -7,7 +7,7 @@ pub struct CheckOutboundInput {
     pub text: ::std::option::Option<::std::string::String>,
     /// 的の repo（`owner/repo`。大文字・小文字を問わない）。
     pub repo: ::std::option::Option<::std::string::String>,
-    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
     pub gist: ::std::option::Option<bool>,
 }
 impl CheckOutboundInput {
@@ -19,7 +19,7 @@ impl CheckOutboundInput {
     pub fn repo(&self) -> ::std::option::Option<&str> {
         self.repo.as_deref()
     }
-    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
     pub fn gist(&self) -> ::std::option::Option<bool> {
         self.gist
     }
@@ -71,17 +71,17 @@ impl CheckOutboundInputBuilder {
     pub fn get_repo(&self) -> &::std::option::Option<::std::string::String> {
         &self.repo
     }
-    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
     pub fn gist(mut self, input: bool) -> Self {
         self.gist = ::std::option::Option::Some(input);
         self
     }
-    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
     pub fn set_gist(mut self, input: ::std::option::Option<bool>) -> Self {
         self.gist = input;
         self
     }
-    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる。
+    /// owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。
     pub fn get_gist(&self) -> &::std::option::Option<bool> {
         &self.gist
     }
