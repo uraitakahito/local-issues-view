@@ -18,16 +18,30 @@ pub fn harness(app: App) -> Harness<'static, App> {
     harness
 }
 
-/// 引数 `search` の画面を開き、初めの読みに `answer` を渡した画面。
+/// 結びの星図（`/`）を引数 `search` で開き、初めの読みに `answer` を渡した画面。
 pub fn opened(search: &str, answer: Result<Vec<u8>, Failure>) -> Harness<'static, App> {
-    let mut app = App::new(Lang::Ja, search);
+    opened_at("/", search, answer)
+}
+
+/// path `path` を引数 `search` で開き、初めの読みに `answer` を渡した画面。
+pub fn opened_at(
+    path: &str,
+    search: &str,
+    answer: Result<Vec<u8>, Failure>,
+) -> Harness<'static, App> {
+    let mut app = App::new(Lang::Ja, path, search);
     answer_fetch(&mut app, answer);
     harness(app)
 }
 
-/// 作り物の課題と結びを読めた画面。
+/// 結びの星図（`/`）で、作り物の課題と結びを読めた画面。
 pub fn loaded(search: &str) -> Harness<'static, App> {
-    opened(search, Ok(serde_json::to_vec(&board()).unwrap()))
+    loaded_at("/", search)
+}
+
+/// path `path` で、作り物の課題と結びを読めた画面。
+pub fn loaded_at(path: &str, search: &str) -> Harness<'static, App> {
+    opened_at(path, search, Ok(serde_json::to_vec(&board()).unwrap()))
 }
 
 /// 頼まれた読み（`/api/board`）に答える。

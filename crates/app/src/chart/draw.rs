@@ -254,16 +254,16 @@ pub fn legend(ui: &mut Ui) {
     });
 }
 
-/// 凡例の見本の形。
+/// 凡例の見本の形（先回りの板の凡例も使う）。
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Mark {
+pub(crate) enum Mark {
     Dot,
     Line,
     Dashed,
 }
 
 /// 凡例の色の見本（点か、短い線か、破線）。
-fn swatch(ui: &mut Ui, color: Color32, mark: Mark) {
+pub(crate) fn swatch(ui: &mut Ui, color: Color32, mark: Mark) {
     let width = if mark == Mark::Dot { 10.0 } else { 24.0 };
     let (rect, _) = ui.allocate_exact_size(vec2(width, 10.0), Sense::hover());
     let painter = ui.painter();

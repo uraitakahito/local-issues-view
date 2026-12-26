@@ -2,14 +2,16 @@
 //!
 //! HTTP・URL・ブラウザには触れない。頼みたいことは [`Effect`] で出し、外（ブラウザの入口 `web.rs` か、試験）が行う。
 //! 課題と結びは `GET /api/board` から読み、60 秒ごとに読み直す（読み直している間と、読み直せなかった時も、前の答えを出す）。
+//! 見方は、開いた URL の path で決める（[`View`]。`/` は結びの星図、`/order` は先回りの板）。URL の引数は、どの見方も同じ。
 use egui::{Button, CentralPanel, Frame, Panel, RichText, Stroke, Ui};
-use local_issues_view_core::board::Board;
+use local_issues_view_core::board::{Board, BoardIssue};
 use local_issues_view_core::{NAME, VERSION};
 
 use crate::chart::draw::{self, Pick};
 use crate::chart::layout::visible;
 use crate::detail;
 use crate::i18n::{self, Lang, t, t_with, text};
+use crate::order;
 use crate::query::{Only, Query};
 use crate::remote::{Failure, Fetch, Remote};
 use crate::theme;
@@ -18,6 +20,41 @@ use crate::theme;
 pub const REFRESH: f64 = 60.0;
 /// 右の板の幅（点）。
 const DETAIL: f32 = 240.0;
+
+/// 見方（URL の path）。結びの織物（`/weave`）は、足すまで無い。
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum View {
+    /// 結びの星図（`/`）。
+    #[default]
+    Chart,
+    /// 先回りの板（`/order`）。
+    Order,
+}
+
+impl View {
+    /// URL の path（`location.pathname`）から決める。知らない path は、結びの星図。
+    fn of(path: &str) -> Self {
+        match path {
+            "/order" => Self::Order,
+            _ => Self::Chart,
+        }
+    }
+
+    fn path(self) -> &'static str {
+        match self {
+            Self::Chart => "/",
+            Self::Order => "/order",
+        }
+    }
+
+    /// `data-view` に書く名。
+    fn id(self) -> &'static str {
+        match self {
+            Self::Chart => "chart",
+            Self::Order => "order",
+        }
+    }
+}
 
 /// 画面の外に頼むこと。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,6 +75,8 @@ pub struct Status {
     pub state: &'static str,
     /// 今の言葉（`ja`・`en`）。
     pub lang: &'static str,
+    /// 今の見方（`chart`・`order`）。
+    pub view: &'static str,
     /// `/api/board` の読み（`loading`・`ready`・`failed`）。
     pub board: &'static str,
     /// 星図に出している課題の数（読めるまでは空）。
@@ -46,11 +85,17 @@ pub struct Status {
     pub raised: String,
     /// 選んだ課題の番号（無ければ空）。
     pub issue: String,
+    /// 先回りの板の札の並び（課題の番号を `,` でつなぐ。先回りの板でない時と、読めるまでは空）。
+    pub order: String,
+    /// そのうち、待ちの帯を出す課題の番号（`,` でつなぐ。並びは札と同じ）。
+    pub bars: String,
 }
 
 /// 画面の全部。
 pub struct App {
     lang: Lang,
+    /// 今の見方（URL の path）。
+    view: View,
     /// 今の URL の引数。
     query: Query,
     board: Remote,
@@ -65,10 +110,11 @@ pub struct App {
 }
 
 impl App {
-    /// 言語 `lang` で、URL の引数 `search`（`?…`）の画面を開く。
-    pub fn new(lang: Lang, search: &str) -> Self {
+    /// 言語 `lang` で、URL の path `path`（`/`・`/order`）と引数 `search`（`?…`）の画面を開く。
+    pub fn new(lang: Lang, path: &str, search: &str) -> Self {
         let mut app = Self {
             lang,
+            view: View::of(path),
             query: Query::parse(search),
             board: Remote::default(),
             effects: Vec::new(),
@@ -95,8 +141,9 @@ impl App {
         self.board.answered(id, &answer);
     }
 
-    /// URL の引数が替わった（ブラウザの戻ると進む）。読む物は同じなので、読み直さない。
-    pub fn moved(&mut self, search: &str) {
+    /// URL の path と引数が替わった（ブラウザの戻ると進む）。読む物はどの見方も同じなので、読み直さない。
+    pub fn moved(&mut self, path: &str, search: &str) {
+        self.view = View::of(path);
         self.query = Query::parse(search);
         self.reveal = true;
     }
@@ -123,32 +170,49 @@ impl App {
 
     /// 画面の今の状態。
     pub fn status(&self) -> Status {
-        let (issues, raised) = match self.board.data() {
-            Some(board) => {
-                let shown = visible(board, &self.query);
-                let raised = shown
-                    .iter()
-                    .filter(|&&i| board.issues[i].raised.is_some())
-                    .count();
-                (shown.len().to_string(), raised.to_string())
+        let (mut issues, mut raised, mut cards, mut bars) =
+            (String::new(), String::new(), String::new(), String::new());
+        if let Some(board) = self.board.data() {
+            let shown = visible(board, &self.query);
+            let count = shown
+                .iter()
+                .filter(|&&i| board.issues[i].raised.is_some())
+                .count();
+            issues = shown.len().to_string();
+            raised = count.to_string();
+            if self.view == View::Order {
+                let keys = |keep: fn(&BoardIssue) -> bool| {
+                    let keys: Vec<&str> = shown
+                        .iter()
+                        .map(|&i| &board.issues[i])
+                        .filter(|issue| keep(issue))
+                        .map(|issue| issue.key.as_str())
+                        .collect();
+                    keys.join(",")
+                };
+                cards = keys(|_| true);
+                bars = keys(|issue| issue.expected_wait.is_some());
             }
-            None => (String::new(), String::new()),
-        };
+        }
         Status {
             state: "ready",
             lang: self.lang.id(),
+            view: self.view.id(),
             board: self.board.state(),
             issues,
             raised,
             issue: self.query.issue.clone().unwrap_or_default(),
+            order: cards,
+            bars,
         }
     }
 
-    /// URL の引数を替える。使う人が替えた（`chosen`）なら履歴に積み、画面が自ら直しただけなら今の履歴を替える。
-    fn navigate(&mut self, query: Query, chosen: bool) {
-        if query != self.query {
+    /// 見方と URL の引数を替える。使う人が替えた（`chosen`）なら履歴に積み、画面が自ら直しただけなら今の履歴を替える。
+    fn navigate(&mut self, view: View, query: Query, chosen: bool) {
+        if view != self.view || query != self.query {
+            self.view = view;
             self.query = query;
-            let url = self.query.url("/");
+            let url = self.query.url(self.view.path());
             self.effects.push(if chosen {
                 Effect::Push(url)
             } else {
@@ -157,13 +221,15 @@ impl App {
         }
     }
 
-    /// 描く: 上の帯（製品の名と版と 3 つの見方の名・済みも出す）、下の凡例、右の板、真ん中に結びの星図。
-    /// 見方のうち、今あるのは結びの星図（`/`）だけ。先回りの板（`/order`）と結びの織物（`/weave`）は、足すまで「準備中」で押せない。
+    /// 描く: 上の帯（製品の名と版と 3 つの見方の名・済みも出す・絞り）、下の凡例、右の板、真ん中に今の見方。
+    /// 見方のうち、今あるのは結びの星図（`/`）と先回りの板（`/order`）。名を押すと、URL の引数をそのままに見方を移る
+    /// （履歴に積む）。結びの織物（`/weave`）は、足すまで「準備中」で押せない。
     pub fn ui(&mut self, ui: &mut Ui) {
         i18n::set(self.lang);
         let wait = self.tick(ui.input(|input| input.time));
         ui.ctx().request_repaint_after_secs(wait as f32);
 
+        let mut view = self.view;
         let mut query = self.query.clone();
         Panel::top("bar").show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
@@ -171,12 +237,17 @@ impl App {
                 let version = t_with("version", [("version", VERSION.into())]);
                 ui.label(RichText::new(version).small().color(theme::MUTE));
                 ui.separator();
-                // 今の見方（押しても移らない）。
-                ui.add(Button::selectable(true, t("view-chart")));
-                for view in [t("view-order"), t("view-weave")] {
-                    let soon = t_with("view-soon", [("view", view.into())]);
-                    ui.add_enabled(false, Button::new(soon));
+                // 見方（今の見方は選んだ形。押すと、その見方へ移る）。
+                for (each, name) in [
+                    (View::Chart, t("view-chart")),
+                    (View::Order, t("view-order")),
+                ] {
+                    if ui.add(Button::selectable(view == each, name)).clicked() {
+                        view = each;
+                    }
                 }
+                let soon = t_with("view-soon", [("view", t("view-weave").into())]);
+                ui.add_enabled(false, Button::new(soon));
                 ui.separator();
                 // 箱の地は帯の色に近いので、縁を付けて見えるようにする。
                 ui.scope(|ui| {
@@ -212,7 +283,11 @@ impl App {
         let mut pick = None;
         match self.board.data() {
             Some(board) => {
-                Panel::bottom("legend").show(ui, draw::legend);
+                let legend = match view {
+                    View::Chart => draw::legend as fn(&mut Ui),
+                    View::Order => order::legend,
+                };
+                Panel::bottom("legend").show(ui, legend);
                 Panel::right("detail")
                     .exact_size(DETAIL)
                     .resizable(false)
@@ -222,8 +297,8 @@ impl App {
                 CentralPanel::default()
                     .frame(Frame::NONE.fill(theme::NIGHT))
                     .show(ui, |ui| {
-                        if let Some(chart) = chart(ui, board, &query) {
-                            pick = Some(chart);
+                        if let Some(picked) = body(ui, view, board, &query) {
+                            pick = Some(picked);
                         }
                     });
             }
@@ -248,24 +323,27 @@ impl App {
             None => {}
         }
         // 使う人が替えたか（直しの前に見る）。
-        let chosen = query != self.query;
+        let chosen = view != self.view || query != self.query;
         if self.reveal
             && let Some(board) = self.board.data()
         {
             self.reveal = false;
             query.reveal(board);
         }
-        self.navigate(query, chosen);
+        self.navigate(view, query, chosen);
     }
 }
 
-/// 星図（出す課題が無ければ、その旨）。
-fn chart(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
+/// 今の見方の、星図か板（出す課題が無ければ、その旨）。
+fn body(ui: &mut Ui, view: View, board: &Board, query: &Query) -> Option<Pick> {
     if visible(board, query).is_empty() {
         ui.label(RichText::new(t("chart-empty")).color(theme::MUTE));
         return None;
     }
-    draw::show(ui, board, query)
+    match view {
+        View::Chart => draw::show(ui, board, query),
+        View::Order => order::show(ui, board, query),
+    }
 }
 
 #[cfg(test)]
@@ -284,7 +362,7 @@ mod tests {
 
     #[test]
     fn 開くと読み_60_秒ごとに読み直し_答えの来ない頼みは見捨てて頼み直す() {
-        let mut app = App::new(Lang::Ja, "");
+        let mut app = App::new(Lang::Ja, "/", "");
         assert_eq!(fetches(&mut app), [0]);
         assert_eq!(app.tick(10.0), REFRESH);
         assert_eq!(app.tick(40.0), 30.0);
@@ -300,5 +378,20 @@ mod tests {
         // 1 の答えが遅れて届いても、捨てる（2 を待つ）。
         app.answered(1, Ok(br#"{"asOf":1,"issues":[],"peers":[]}"#.to_vec()));
         assert_eq!(app.status().board, "loading");
+    }
+
+    #[test]
+    fn 見方は_path_で決め_知らない_path_は結びの星図() {
+        for (path, view) in [
+            ("/", View::Chart),
+            ("/order", View::Order),
+            ("/weave", View::Chart),
+            ("/order/", View::Chart),
+        ] {
+            assert_eq!(View::of(path), view, "{path}");
+        }
+        for view in [View::Chart, View::Order] {
+            assert_eq!(View::of(view.path()), view);
+        }
     }
 }
