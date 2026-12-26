@@ -1,0 +1,142 @@
+//! local-issues を呼ぶ所（決まりは [`super`]）。使うのは、課題の一覧（`ListIssues`）だけ。
+use std::collections::HashSet;
+
+use aws_smithy_types::error::metadata::ProvideErrorMetadata;
+use local_issues_client::Client;
+use local_issues_client::operation::list_issues::ListIssuesOutput;
+use local_issues_client::types::{IssueSummary, Link};
+use local_issues_view_core::board::{
+    ExternalCopy, LinkKind, Listed, ListedLink, Raised, Status, Wait, WaitKind,
+};
+use local_issues_view_core::text::Text;
+use tokio::time::{Instant, timeout_at};
+
+use super::{Failure, TIMEOUT, Upstream, ask, millis, slow};
+
+/// ListIssues の 1 ページの数（local-issues の上限）と、引くページの上限（1 万の課題まで）。
+const PAGE_SIZE: i32 = 100;
+pub const MAX_PAGES: usize = 100;
+
+const OPERATION: &str = "ListIssues";
+
+impl Upstream<Client> {
+    /// 課題のみな（一覧の並びのまま）。次のページの印をたどって、みな引く（[`MAX_PAGES`] ページまで）。
+    ///
+    /// 待つのは、全部のページで [`TIMEOUT`] まで。結ぶ数は課題のみなから数えるので、途中までの分は返さない
+    /// （間に合わない・ページが終わらない・同じ印が 2 度返る時は、誤り）。
+    pub async fn list_all(&self) -> Result<Vec<Listed>, Failure> {
+        let deadline = Instant::now() + TIMEOUT;
+        let mut out = Vec::new();
+        let mut seen = HashSet::new();
+        let mut token = None;
+        for asked in 1.. {
+            let Ok(page) = timeout_at(deadline, self.page(token.take())).await else {
+                self.log(OPERATION, "timeout");
+                return Err(Failure(slow()));
+            };
+            let page = page?;
+            for issue in page.issues {
+                out.push(self.listed(issue)?);
+            }
+            let Some(next) = page.next_token else { break };
+            if asked == MAX_PAGES {
+                self.log(OPERATION, "too many pages");
+                return Err(Failure(endless()));
+            }
+            if !seen.insert(next.clone()) {
+                self.log(OPERATION, "next token repeated");
+                return Err(Failure(endless()));
+            }
+            token = Some(next);
+        }
+        Ok(out)
+    }
+
+    /// ListIssues の 1 ページ。次のページの印（`token`）を断られたら、その訳の字を持たせる。
+    async fn page(&self, token: Option<String>) -> Result<ListIssuesOutput, Failure> {
+        let next = token.is_some();
+        self.client
+            .list_issues()
+            .max_results(PAGE_SIZE)
+            .set_next_token(token)
+            .customize()
+            .mutate_request(ask())
+            .send()
+            .await
+            .map_err(|e| {
+                let why = self.reason(&e);
+                match e.as_service_error() {
+                    Some(service) if next && service.is_validation_error() => {
+                        let detail = service.message().unwrap_or_default().to_owned();
+                        Failure(Text::new("upstream-next-page").with("detail", detail))
+                    }
+                    _ => Failure(why),
+                }
+            })
+    }
+
+    /// 生成した client の型を、芯の型に写す。生成した client は、答えに無い要る欄を空の字・0 で埋めるので、番号の形・
+    /// 種類の字・時刻を確かめ、合わなければ読めない答えとする。
+    fn listed(&self, issue: IssueSummary) -> Result<Listed, Failure> {
+        let bad = || Failure(self.unreadable(OPERATION));
+        let local = issue
+            .key
+            .strip_prefix("local-")
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        if !local {
+            return Err(bad());
+        }
+        let raised = match issue.raised {
+            Some(raise) => Some(Raised {
+                at: millis(&raise.at).ok_or_else(bad)?,
+                by: raise.by,
+                words: raise.words,
+                reason: raise.reason,
+            }),
+            None => None,
+        };
+        let expected_wait = match issue.expected_wait {
+            Some(wait) => Some(Wait {
+                kind: WaitKind::parse(&wait.kind).ok_or_else(bad)?,
+                minutes: u32::try_from(wait.minutes).map_err(|_| bad())?,
+            }),
+            None => None,
+        };
+        let links = issue
+            .links
+            .into_iter()
+            .map(|link| linked(link).ok_or_else(bad))
+            .collect::<Result<_, _>>()?;
+        Ok(Listed {
+            status: Status::parse(&issue.status).ok_or_else(bad)?,
+            created_at: millis(&issue.created_at).ok_or_else(bad)?,
+            key: issue.key,
+            title: issue.title,
+            raised,
+            expected_wait,
+            links,
+        })
+    }
+}
+
+/// 結び 1 つ（相手の Key が空・種類の字が違えば `None`）。
+fn linked(link: Link) -> Option<ListedLink> {
+    if link.target.is_empty() {
+        return None;
+    }
+    Some(ListedLink {
+        kind: LinkKind::parse(&link.kind)?,
+        copy: link.r#ref.map(|copy| ExternalCopy {
+            tool: copy.tool,
+            url: copy.url,
+            title: copy.title,
+            state: copy.state,
+        }),
+        target: link.target,
+    })
+}
+
+/// ページが終わらない（上限を超えた・同じ印が 2 度返った）訳。
+fn endless() -> Text {
+    Text::new("upstream-endless").with("pages", MAX_PAGES)
+}

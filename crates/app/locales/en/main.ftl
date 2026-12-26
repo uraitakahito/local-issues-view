@@ -19,5 +19,9 @@ list-separator = { ", " }
 
 # Cannot read the services (written by the server)
 upstream-slow = no answer in time
+upstream-unreachable = cannot connect
+upstream-unreadable = unreadable answer
 upstream-returned = returned { $status }
+upstream-next-page = refused the next page ({ $detail })
+upstream-endless = the pages do not end (stopped at { $pages } pages)
 upstream-failed = Cannot ask { $service } ({ $why }). Wait a little and reload

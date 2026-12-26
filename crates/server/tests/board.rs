@@ -1,0 +1,340 @@
+//! `GET /api/board`: 課題と結び。組む計算の細かい決まりは core の試験が見る。ここは、local-issues への問い（ページ・Host）・
+//! 答えの形・local-issues に聞けない時の答えを見る。
+mod common;
+
+use std::time::{Duration, Instant};
+
+use axum::Router;
+use axum::extract::RawQuery;
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::routing::get as route;
+use common::local_issues::{asked, copied, host_refused, issue, link, page, refusal};
+use common::{Fake, NOWHERE, app_on, get, json, problem, read, send, with_host};
+use local_issues_view_core::board::{Board, LinkKind, PeerKind, Status, WaitKind};
+use local_issues_view_core::text::Text;
+use serde_json::{Value, json};
+
+const PATH: &str = "/api/board";
+
+/// 引数 `nextToken` の値。
+fn token(raw: Option<&str>) -> Option<String> {
+    raw.unwrap_or_default()
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("nextToken="))
+        .map(str::to_owned)
+}
+
+/// 本物と同じく Host を見て、`answer`（`nextToken` の値から答えを決める）で答える偽の local-issues。
+fn issues_route(answer: fn(Option<String>) -> Value) -> Router {
+    Router::new().route(
+        "/issues",
+        route(
+            move |headers: HeaderMap, RawQuery(raw): RawQuery| async move {
+                let host = headers.get(header::HOST).and_then(|v| v.to_str().ok());
+                if let Some(refused) = host_refused(host) {
+                    return refused;
+                }
+                json(StatusCode::OK, &answer(token(raw.as_deref())).to_string())
+            },
+        ),
+    )
+}
+
+/// 2 ページ: 初めは local-2（上げた印・待ちつき）と local-1、次は local-3。
+fn two_pages(token: Option<String>) -> Value {
+    match token.as_deref() {
+        None => {
+            let mut raised = issue(
+                2,
+                vec![
+                    link("local-3", "blocked_by"),
+                    copied("EXAMPLE-1"),
+                    link("t-ab12", "related"),
+                ],
+            );
+            raised["status"] = json!("in_progress");
+            raised["raised"] =
+                json!({"at": "2026-12-03T00:00:00Z", "by": "example-ceo", "words": "見本の言葉"});
+            raised["expectedWait"] = json!({"kind": "build", "minutes": 15});
+            let plain = issue(
+                1,
+                vec![link("local-2", "related"), link("EXAMPLE-1", "part_of")],
+            );
+            page(vec![raised, plain], Some("p2"))
+        }
+        Some("p2") => page(
+            vec![issue(
+                3,
+                vec![
+                    link("local-2", "related"),
+                    link("example/repo#1", "related"),
+                ],
+            )],
+            None,
+        ),
+        Some(other) => panic!("知らない印: {other}"),
+    }
+}
+
+#[tokio::test]
+async fn ページをたどり_並びのまま_結びと相手を組んで返す() {
+    let fake = Fake::start(issues_route(two_pages)).await;
+    let board: Board = read(&app_on(&fake.url()), PATH).await;
+
+    // 並びは一覧のまま（並べ替えない）。
+    let keys: Vec<&str> = board.issues.iter().map(|i| i.key.as_str()).collect();
+    assert_eq!(keys, ["local-2", "local-1", "local-3"]);
+    let incoming: Vec<u32> = board.issues.iter().map(|i| i.incoming).collect();
+    assert_eq!(incoming, [2, 0, 1]);
+
+    let raised = &board.issues[0];
+    assert_eq!(raised.status, Status::InProgress);
+    let mark = raised.raised.as_ref().unwrap();
+    assert_eq!(
+        (
+            mark.at,
+            mark.by.as_str(),
+            mark.words.as_str(),
+            mark.reason.as_deref()
+        ),
+        (1_796_256_000_000, "example-ceo", "見本の言葉", None)
+    );
+    let wait = raised.expected_wait.unwrap();
+    assert_eq!((wait.kind, wait.minutes), (WaitKind::Build, 15));
+    let links: Vec<(&str, LinkKind, PeerKind)> = raised
+        .links
+        .iter()
+        .map(|l| (l.target.as_str(), l.kind, l.peer))
+        .collect();
+    assert_eq!(
+        links,
+        [
+            ("local-3", LinkKind::BlockedBy, PeerKind::Local),
+            ("EXAMPLE-1", LinkKind::Related, PeerKind::External),
+            ("t-ab12", LinkKind::Related, PeerKind::Task),
+        ]
+    );
+    // 上げた印・待ちの無い課題。
+    let plain = &board.issues[1];
+    assert_eq!((plain.raised.as_ref(), plain.expected_wait), (None, None));
+    assert_eq!(plain.created_at, 1_796_083_200_000);
+
+    let peers: Vec<(&str, PeerKind, Vec<&str>)> = board
+        .peers
+        .iter()
+        .map(|p| {
+            let from = p.from.iter().map(String::as_str).collect();
+            (p.target.as_str(), p.kind, from)
+        })
+        .collect();
+    assert_eq!(
+        peers,
+        [
+            ("EXAMPLE-1", PeerKind::External, vec!["local-2", "local-1"]),
+            ("t-ab12", PeerKind::Task, vec!["local-2"]),
+            ("example/repo#1", PeerKind::External, vec!["local-3"]),
+        ]
+    );
+    let example = &board.peers[0];
+    assert_eq!(example.tool.as_deref(), Some("jira"));
+    assert_eq!(
+        example.url.as_deref(),
+        Some("https://example.atlassian.net/browse/EXAMPLE-1")
+    );
+    assert_eq!(example.title.as_deref(), Some("見本の外の課題 EXAMPLE-1"));
+    assert_eq!(example.state.as_deref(), Some("To Do"));
+    assert_eq!(board.peers[1].url, None);
+
+    // 問いは 2 つ。どれも GET で、1 ページ 100、2 つ目は前の答えの印を渡す。絞りは渡さない。
+    let seen = fake.seen();
+    assert_eq!(seen.len(), 2);
+    assert!(seen.iter().all(|s| s.method == "GET"));
+    assert_eq!(
+        asked(&seen, "maxResults"),
+        [Some("100".to_owned()), Some("100".to_owned())]
+    );
+    assert_eq!(asked(&seen, "nextToken"), [None, Some("p2".to_owned())]);
+    assert_eq!(asked(&seen, "status"), [None, None]);
+    assert!(seen.iter().all(|s| s.header("host") == Some("127.0.0.1")));
+    // 読んだ時刻は、server の今。
+    let now = time::OffsetDateTime::now_utc().unix_timestamp() * 1000;
+    assert!((now - board.as_of).abs() < 60_000, "{}", board.as_of);
+}
+
+#[tokio::test]
+async fn 聞く先の_host_が違っても_host_は_127_0_0_1_で送り_ブラウザの_header_は渡さない() {
+    let fake = Fake::start(issues_route(two_pages)).await;
+    let app = app_on(&format!("http://localhost:{}", fake.port()));
+    let mut request = with_host("GET", PATH, "localhost:8823");
+    request
+        .headers_mut()
+        .insert(header::COOKIE, "example=1".parse().unwrap());
+    let (status, _, body) = send(&app, request).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let seen = fake.seen();
+    assert_eq!(seen.len(), 2);
+    for s in &seen {
+        assert_eq!(s.header("host"), Some("127.0.0.1"));
+        assert_eq!(s.header("cookie"), None);
+    }
+}
+
+/// 503 `Unavailable` の答えの訳が、`local-issues` に聞けない訳 `why` か。
+fn assert_failed(status: StatusCode, headers: &HeaderMap, body: &str, why: Text) {
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{body}");
+    let expected = Text::new("upstream-failed")
+        .with("service", "local-issues")
+        .with("why", why);
+    let problem = problem(headers, body, "Unavailable");
+    assert_eq!(problem.why, expected);
+    // 聞く先の URL と、呼ぶ先の誤りの字は、答えに出さない。
+    assert!(!body.contains("127.0.0.1"), "{body}");
+}
+
+async fn board_on(routes: Router) -> (StatusCode, HeaderMap, String, Fake) {
+    let fake = Fake::start(routes).await;
+    let (status, headers, body) = send(&app_on(&fake.url()), get(PATH)).await;
+    (status, headers, body, fake)
+}
+
+#[tokio::test]
+async fn local_issues_が断れば_503_で返った状態を訳にする() {
+    let forbidden = Router::new().route(
+        "/issues",
+        route(|| async { refusal(StatusCode::FORBIDDEN, "Forbidden", "見本の断り") }),
+    );
+    let (status, headers, body, _fake) = board_on(forbidden).await;
+    assert_failed(
+        status,
+        &headers,
+        &body,
+        Text::new("upstream-returned").with("status", 403),
+    );
+    assert!(!body.contains("見本の断り"), "{body}");
+}
+
+#[tokio::test]
+async fn local_issues_につながらなければ_503() {
+    let (status, headers, body) = send(&app_on(NOWHERE), get(PATH)).await;
+    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{body}");
+    let why = Text::new("upstream-failed")
+        .with("service", "local-issues")
+        .with("why", Text::new("upstream-unreachable"));
+    assert_eq!(problem(&headers, &body, "Unavailable").why, why);
+}
+
+#[tokio::test]
+async fn local_issues_が遅ければ_待つ長さで切って_503() {
+    let slow = Router::new().route(
+        "/issues",
+        route(|| async {
+            tokio::time::sleep(Duration::from_secs(30)).await;
+            json(StatusCode::OK, &page(vec![], None).to_string())
+        }),
+    );
+    let started = Instant::now();
+    let (status, headers, body, _fake) = board_on(slow).await;
+    assert_failed(status, &headers, &body, Text::new("upstream-slow"));
+    // 守りの層の時間切れ（5 秒）より先に切る。
+    assert!(
+        started.elapsed() < Duration::from_millis(4_900),
+        "{:?}",
+        started.elapsed()
+    );
+}
+
+#[tokio::test]
+async fn 同じ次の印が_2_度返れば_断る() {
+    let (status, headers, body, fake) =
+        board_on(issues_route(|_| page(vec![issue(1, vec![])], Some("same")))).await;
+    assert_failed(
+        status,
+        &headers,
+        &body,
+        Text::new("upstream-endless").with("pages", 100),
+    );
+    assert_eq!(fake.seen().len(), 2);
+}
+
+#[tokio::test]
+async fn ページが_100_を超えれば_断る() {
+    fn endless(token: Option<String>) -> Value {
+        let n: u32 = token.as_deref().map_or(0, |t| t.parse().unwrap());
+        page(vec![issue(n + 1, vec![])], Some(&(n + 1).to_string()))
+    }
+    let (status, headers, body, fake) = board_on(issues_route(endless)).await;
+    assert_failed(
+        status,
+        &headers,
+        &body,
+        Text::new("upstream-endless").with("pages", 100),
+    );
+    assert_eq!(fake.seen().len(), 100);
+}
+
+#[tokio::test]
+async fn 次の印を断られれば_その訳を返す() {
+    let routes = Router::new().route(
+        "/issues",
+        route(|RawQuery(raw): RawQuery| async move {
+            match token(raw.as_deref()) {
+                None => json(
+                    StatusCode::OK,
+                    &page(vec![issue(1, vec![])], Some("p2")).to_string(),
+                ),
+                Some(_) => refusal(
+                    StatusCode::BAD_REQUEST,
+                    "ValidationException",
+                    "見本の印の誤り",
+                ),
+            }
+        }),
+    );
+    let (status, headers, body, _fake) = board_on(routes).await;
+    assert_failed(
+        status,
+        &headers,
+        &body,
+        Text::new("upstream-next-page").with("detail", "見本の印の誤り"),
+    );
+}
+
+#[tokio::test]
+async fn 知らない字の答えは_読めない答えとする() {
+    for (field, value) in [
+        ("status", json!("closed")),
+        ("key", json!("EXAMPLE-1")),
+        ("expectedWait", json!({"kind": "review", "minutes": 5})),
+        ("links", json!([{"target": "local-2", "kind": "blocks"}])),
+    ] {
+        let routes = Router::new().route(
+            "/issues",
+            route(move || {
+                let mut one = issue(1, vec![]);
+                one[field] = value.clone();
+                async move { json(StatusCode::OK, &page(vec![one], None).to_string()) }
+            }),
+        );
+        let (status, headers, body, _fake) = board_on(routes).await;
+        assert_failed(status, &headers, &body, Text::new("upstream-unreadable"));
+    }
+}
+
+#[tokio::test]
+async fn 課題が無ければ_空の板() {
+    let (status, _, body, _fake) = board_on(issues_route(|_| page(vec![], None))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let board: Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(board["issues"], json!([]));
+    assert_eq!(board["peers"], json!([]));
+}
+
+#[tokio::test]
+async fn 書く_method_は断り_head_は受ける() {
+    let fake = Fake::start(issues_route(two_pages)).await;
+    let app = app_on(&fake.url());
+    let (status, _, body) = send(&app, with_host("POST", PATH, "127.0.0.1:8823")).await;
+    assert_eq!(status, StatusCode::METHOD_NOT_ALLOWED, "{body}");
+    let (status, _, body) = send(&app, with_host("HEAD", PATH, "127.0.0.1:8823")).await;
+    assert_eq!((status, body.as_str()), (StatusCode::OK, ""));
+}
