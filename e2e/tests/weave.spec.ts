@@ -72,6 +72,28 @@ test('糸の名を押すと選び、右の板に中身を出して URL に残す
   expect(problems).toEqual([]);
 });
 
+test('キーボードで糸の名を選ぶと、描き直した後も focus は同じ糸の名に残り、続けて選べる', async ({ page }) => {
+  const problems = collectProblems(page);
+  await openReady(page, '/weave');
+  await expect(body(page)).toHaveAttribute('data-board', 'ready');
+  await page.locator('#rows li[data-pick="local-2"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(body(page)).toHaveAttribute('data-issue', 'local-2');
+  await expect(page.locator('#rows li[data-pick="local-2"]')).toBeFocused();
+  // 続けて Tab で次の糸の名へ移り、空白で選べる。
+  await page.keyboard.press('Tab');
+  await page.keyboard.press(' ');
+  await expect(body(page)).not.toHaveAttribute('data-issue', 'local-2');
+  const picked = await body(page).getAttribute('data-issue');
+  await expect(page.locator(`#rows li[data-pick="${picked}"]`)).toBeFocused();
+  // 「済みも出す」の箱も、押した後に focus が残る。
+  await page.locator('#done').focus();
+  await page.keyboard.press(' ');
+  await expect(body(page)).toHaveAttribute('data-issues', '12');
+  await expect(page.locator('#done')).toBeFocused();
+  expect(problems).toEqual([]);
+});
+
 test('URL の引数はほかの見方と同じ: 済みの課題を選んで開くと、済みも出す', async ({ page }) => {
   const problems = collectProblems(page);
   await openReady(page, '/weave?issue=local-5');

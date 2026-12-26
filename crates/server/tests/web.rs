@@ -40,6 +40,15 @@ const ASSETS: [(&str, &str); 11] = [
 /// 入口の HTML（CSP を付ける物）。
 const PAGES: [&str; 2] = ["/", "/weave"];
 
+/// 入口の HTML に付く CSP（結びの織物は、`style` 属性を許さない狭い物）。
+fn csp_of(path: &str) -> Option<&'static str> {
+    match path {
+        "/weave" => Some(local_issues_view::WEAVE_CSP),
+        _ if PAGES.contains(&path) => Some(local_issues_view::CSP),
+        _ => None,
+    }
+}
+
 /// 画面がまだ build されていない時に、代わりに配る物に書いてある字。
 const NOT_BUILT: &str = "画面はまだ build されていません（ci/build-web.sh を流す）";
 
@@ -128,7 +137,7 @@ async fn 配る道は_決まった_content_type_と_no_cache_と_etag_を付け_
         // CSP は、画面（HTML）にだけ付く。型の推し量りを止める header は、どれにも付く。
         assert_eq!(
             text(&headers, &header::CONTENT_SECURITY_POLICY),
-            PAGES.contains(&path).then_some(local_issues_view::CSP),
+            csp_of(path),
             "{path}"
         );
         assert_eq!(
@@ -173,11 +182,17 @@ async fn 先回りの板の_order_も入口と同じ_html_を配り_結びの織
     assert_ne!(weave, root);
     assert_eq!(
         text(&headers, &header::CONTENT_SECURITY_POLICY),
-        Some(local_issues_view::CSP)
+        Some(local_issues_view::WEAVE_CSP)
     );
     // CSP は wasm を組むことだけを許し、inline の script と style は許さない。
     assert!(local_issues_view::CSP.contains("'wasm-unsafe-eval'"));
     assert!(!local_issues_view::CSP.contains("'unsafe-eval'"));
+    // 結びの織物は、style の属性も許さない（ほかは egui の画面と同じ）。
+    assert!(!local_issues_view::WEAVE_CSP.contains("'unsafe-inline'"));
+    assert_eq!(
+        local_issues_view::CSP.replace(" style-src-attr 'unsafe-inline';", ""),
+        local_issues_view::WEAVE_CSP
+    );
     for path in ["/weave/", "/weave/x", "/order/", "/order/x"] {
         let (status, _, _) = get(&app, path).await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
@@ -370,7 +385,7 @@ async fn accept_encoding_gzip_の問いには_配る_file_を_gzip_で返し_無
             );
             assert_eq!(
                 text(&headers, &header::CONTENT_SECURITY_POLICY),
-                PAGES.contains(&path).then_some(local_issues_view::CSP),
+                csp_of(path),
                 "{path}"
             );
             assert!(

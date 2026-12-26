@@ -81,9 +81,15 @@ impl Painter {
                 web_sys::console::warn_1(&error);
             }
         }
-        let scale = ratio.max(1.0) as f32;
-        self.canvas.set_width((width * scale).round() as u32);
-        self.canvas.set_height((height * scale).round() as u32);
+        // 裏の大きさは、WebGL の描く枠の上限を越えない比にする（越えるとブラウザが黙って枠を縮め、糸が字とずれる）。
+        let most = self.most_pixels();
+        let scale = (ratio.max(1.0) as f32)
+            .min(most / width.max(1.0))
+            .min(most / height.max(1.0));
+        self.canvas
+            .set_width((width * scale).floor().max(1.0) as u32);
+        self.canvas
+            .set_height((height * scale).floor().max(1.0) as u32);
         self.css = (width, height);
         let bytes: Vec<u8> = floats.iter().flat_map(|f| f.to_le_bytes()).collect();
         self.gl.bind_buffer(Gl::ARRAY_BUFFER, Some(&self.buffer));
@@ -92,15 +98,31 @@ impl Painter {
         self.count = (floats.len() / FLOATS) as i32;
     }
 
+    /// 描く枠の 1 辺の上限（px）。`MAX_RENDERBUFFER_SIZE` と `MAX_VIEWPORT_DIMS` の小さい方。読めなければ 4096。
+    fn most_pixels(&self) -> f32 {
+        let renderbuffer = self
+            .gl
+            .get_parameter(Gl::MAX_RENDERBUFFER_SIZE)
+            .ok()
+            .and_then(|v| v.as_f64());
+        let viewport = self
+            .gl
+            .get_parameter(Gl::MAX_VIEWPORT_DIMS)
+            .ok()
+            .and_then(|v| js_sys::Reflect::get(&v, &0.into()).ok())
+            .and_then(|v| v.as_f64());
+        match (renderbuffer, viewport) {
+            (Some(a), Some(b)) => a.min(b) as f32,
+            (Some(a), None) | (None, Some(a)) => a as f32,
+            (None, None) => 4096.0,
+        }
+    }
+
     /// 描く（`seconds` は明滅に使う時刻）。
     pub fn draw(&self, seconds: f64) {
         let gl = &self.gl;
-        gl.viewport(
-            0,
-            0,
-            self.canvas.width() as i32,
-            self.canvas.height() as i32,
-        );
+        // 描く枠の本当の大きさ（canvas の大きさと違うことがある）。
+        gl.viewport(0, 0, gl.drawing_buffer_width(), gl.drawing_buffer_height());
         gl.clear_color(NIGHT[0], NIGHT[1], NIGHT[2], 1.0);
         gl.clear(Gl::COLOR_BUFFER_BIT);
         gl.use_program(Some(&self.program));

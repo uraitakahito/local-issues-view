@@ -235,6 +235,16 @@ pub struct ListedLink {
     pub copy: Option<ExternalCopy>,
 }
 
+/// `http://`・`https://` で始まる URL か（2 つの画面が link にしてよい物。local-issues の定義は URL の形を決めていない）。
+pub fn web_url(url: &str) -> bool {
+    ["https://", "http://"].iter().any(|scheme| {
+        url.len() > scheme.len()
+            && url
+                .get(..scheme.len())
+                .is_some_and(|head| head.eq_ignore_ascii_case(scheme))
+    })
+}
+
 /// 外の課題の写し（Key は結びの相手と同じなので持たない。写した時刻は使わない）。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExternalCopy {
@@ -295,7 +305,8 @@ impl Board {
                     }
                     if let (None, Some(copy)) = (&peer.url, link.copy) {
                         peer.tool = Some(copy.tool);
-                        peer.url = Some(copy.url);
+                        // link にするのは web の URL だけ（`javascript:` などは字だけ出す）。
+                        peer.url = Some(copy.url).filter(|url| web_url(url));
                         peer.title = Some(copy.title);
                         peer.state = Some(copy.state);
                     }
@@ -539,5 +550,29 @@ mod tests {
         assert_eq!(LinkKind::parse("blocks"), None);
         assert_eq!(WaitKind::parse("deploy"), WaitKind::Deploy);
         assert_eq!(WaitKind::parse("review"), WaitKind::Other);
+    }
+
+    #[test]
+    fn 写しの_url_は_web_の物だけを_link_にする() {
+        for (url, web) in [
+            ("https://example.atlassian.net/browse/EXAMPLE-1", true),
+            ("HTTP://example.com/1", true),
+            ("javascript:alert(1)", false),
+            ("data:text/html,x", false),
+            ("//example.com/1", false),
+            ("https://", false),
+            ("", false),
+        ] {
+            assert_eq!(web_url(url), web, "{url}");
+        }
+        let mut bad = copied("EXAMPLE-1", "見本の外の課題");
+        if let Some(copy) = bad.copy.as_mut() {
+            copy.url = "javascript:alert(1)".to_owned();
+        }
+        let board = Board::build(0, vec![issue("local-1", vec![bad])]);
+        let peer = &board.peers[0];
+        assert_eq!(peer.url, None);
+        // 題と状態は、字として出す。
+        assert_eq!(peer.title.as_deref(), Some("見本の外の課題"));
     }
 }

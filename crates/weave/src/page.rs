@@ -76,6 +76,33 @@ impl Page {
 
     /// みな描き直す（上の帯・糸の名・右の板・凡例・読みの字）。
     pub fn render(&self, weave: &Weave, loom: Option<&Loom>) -> Result<(), JsValue> {
+        // 描き直すと要素が作り直されるので、focus を持っていた要素の印を覚え、後で同じ印の要素へ戻す（キーボードで続けて選べる）。
+        let focused = self.focused();
+        self.draw(weave, loom)?;
+        if let Some(selector) = focused
+            && let Some(element) = self.doc.query_selector(&selector)?
+            && let Ok(element) = element.dyn_into::<HtmlElement>()
+        {
+            element.focus()?;
+        }
+        Ok(())
+    }
+
+    /// focus を持つ要素を、描き直した後に引ける selector（糸の名・相手の link・絞り・「済みも出す」の箱）。
+    fn focused(&self) -> Option<String> {
+        let element = self.doc.active_element()?;
+        if element.id() == "done" {
+            return Some("#done".to_owned());
+        }
+        let tag = element.tag_name().to_ascii_lowercase();
+        ["data-pick", "data-only"].into_iter().find_map(|name| {
+            let value = element.get_attribute(name)?;
+            let value = value.replace('\\', "\\\\").replace('"', "\\\"");
+            Some(format!("{tag}[{name}=\"{value}\"]"))
+        })
+    }
+
+    fn draw(&self, weave: &Weave, loom: Option<&Loom>) -> Result<(), JsValue> {
         let lang = weave.lang;
         if let Some(root) = self.doc.document_element() {
             root.set_attribute("lang", lang.id())?;

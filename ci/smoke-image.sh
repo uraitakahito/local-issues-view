@@ -58,6 +58,8 @@ done
 
 # 入口: HTML で、CSP が付き（crates/server/src/lib.rs の CSP と同じ字）、inline の script と style が無い（script は src で読むだけ）。
 csp="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+# 結びの織物の入口の CSP（crates/server/src/lib.rs の WEAVE_CSP。上から style の属性の許しを除いた物）。
+weave_csp="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 curl -fsS -D "$tmp/head.txt" -o "$tmp/index.html" "$url/"
 grep -qi '^content-type: text/html' < <(tr -d '\r' <"$tmp/head.txt")
 grep -qixF "content-security-policy: $csp" < <(tr -d '\r' <"$tmp/head.txt") || ng "入口の CSP が決まりと違う"
@@ -86,11 +88,11 @@ if grep -qF 'ci/build-web.sh' "$tmp/screen.js"; then
   ng "/screen.js が代わりの物"
 fi
 
-# 結びの織物（2 つ目の wasm）: 入口の HTML は同じ CSP で、inline の物が無く、起こす script は 1 つ。wasm は本物（egui を持たないので、
+# 結びの織物（2 つ目の wasm）: 入口の HTML は style の属性も許さない CSP で、inline の物が無く、起こす script は 1 つ。wasm は本物（egui を持たないので、
 # 10 KB より大きいことだけを見る。代わりの物は 100 byte ほど）で、JavaScript は代わりの物でない。
 curl -fsS -D "$tmp/weave-head.txt" -o "$tmp/weave.html" "$url/weave"
 grep -qi '^content-type: text/html' < <(tr -d '\r' <"$tmp/weave-head.txt")
-grep -qixF "content-security-policy: $csp" < <(tr -d '\r' <"$tmp/weave-head.txt") || ng "/weave の CSP が決まりと違う"
+grep -qixF "content-security-policy: $weave_csp" < <(tr -d '\r' <"$tmp/weave-head.txt") || ng "/weave の CSP が決まりと違う"
 if grep -qiE '<style|style=' "$tmp/weave.html"; then
   ng "/weave に inline の style がある"
 fi

@@ -127,7 +127,7 @@ pub(crate) async fn serve(n: usize, headers: HeaderMap) -> Response {
     if unchanged {
         return (StatusCode::NOT_MODIFIED, marks).into_response();
     }
-    (
+    let mut response = (
         marks,
         [
             (
@@ -139,7 +139,15 @@ pub(crate) async fn serve(n: usize, headers: HeaderMap) -> Response {
         ],
         Body::from(Bytes::from_static(asset.body)),
     )
-        .into_response()
+        .into_response();
+    // 結びの織物の入口は、自分の狭い CSP を付ける（guard は、付いた CSP をそのままにする）。
+    if asset.path == "/weave" {
+        response.headers_mut().insert(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static(crate::WEAVE_CSP),
+        );
+    }
+    response
 }
 
 #[cfg(test)]
