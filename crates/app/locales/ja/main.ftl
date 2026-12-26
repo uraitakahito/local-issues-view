@@ -9,12 +9,70 @@ view-chart = 結びの星図
 view-order = 先回りの板
 view-weave = 結びの織物
 view-soon = { $view }（準備中）
+show-done = 済みも出す
+filter = 絞り
+filter-all = すべて
+filter-raised = 上げた
+filter-waiting = 待ち
+filter-outside = 外の課題
 
-# 本文
-skeleton = 課題の画面（作りかけ）
+# 課題の読み
+chart-loading = 課題を読んでいます…
+chart-failed = 課題を読めません
+chart-stale = 読み直せません（{ $why }）。前に読めた物を出しています
+chart-empty = 出す課題がありません
+
+# 課題の状態
+status-todo = 未着手
+status-in-progress = 進行中
+status-waiting = 待ち
+status-done = 済み
+
+# 結びの種類
+link-related = 関わる
+link-part-of = 分けた一部
+link-blocked-by = 待たされる
+
+# ローカルでない相手
+peer-jira = Jira
+peer-github = GitHub
+peer-task = t- の課題
+peer-external = ほかの外の課題
+
+# 凡例
+legend-chord = 内の弦 = ローカルの課題どうし
+legend-raised = 白い環 = 上げた課題
+
+# 上げた印
+raised-tag = 上げた: { $key }（{ $why }）
+raised-by = 上げた（{ $by }）
+
+# 右の板（選んだ課題）
+detail-words = 上げた言葉: { $words }
+detail-reason = 上げた訳: { $reason }
+wait-build = build の待ち（{ $minutes } 分）
+wait-deploy = 置く・起こし直す待ち（{ $minutes } 分）
+wait-other = 待ち（{ $minutes } 分）
+detail-links = 結び { $count } つ
+detail-no-links = 結びはありません
+detail-missing = { $key }（一覧に無い）
+detail-incoming = 結んでくる課題 { $count }
+detail-close = 選びを外す
+read-only = 読むだけ。上げる・下げる・結ぶのは local-issues で
+
+# 右の板（まとめ）
+summary-issues = 課題 { $count } 個
+summary-raised = 上げた課題 { $count } 個
+summary-no-raised = 上げた課題はありません
+summary-hint = 課題を押すと、ここに中身を出します
 
 # 並べる字の区切り
 list-separator = ・
+
+# server を読めない
+server-unreachable = server に届きません
+server-returned = server が { $status } を返しました
+server-unreadable = server の答えを読めません
 
 # 呼ぶ先を読めない（server が答えに書く訳）
 upstream-slow = 時間内に答えがありません

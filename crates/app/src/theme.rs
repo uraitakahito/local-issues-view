@@ -16,6 +16,32 @@ pub const MUTE: Color32 = Color32::from_rgb(138, 148, 166);
 /// 押せる字。青は、押すと何かが起きる物だけに使う。
 pub const ACCENT: Color32 = Color32::from_rgb(86, 168, 255);
 
+/// 星図の地（光る物を足し算で重ねるので、盤より暗くする）。
+pub const NIGHT: Color32 = Color32::from_rgb(5, 7, 13);
+/// 床の円と目盛り。
+pub const FLOOR: Color32 = Color32::from_rgb(31, 51, 92);
+/// 床の中ほどの淡い光。
+pub const FLOOR_GLOW: Color32 = Color32::from_rgb(13, 23, 51);
+/// 上げた印（白い光の環と名札）。
+pub const RAISED: Color32 = Color32::from_rgb(235, 245, 255);
+
+/// 課題の状態の色（未着手・進行中・待ち・済み）。
+pub const TODO: Color32 = Color32::from_rgb(138, 147, 163);
+pub const IN_PROGRESS: Color32 = Color32::from_rgb(134, 197, 255);
+pub const WAITING: Color32 = Color32::from_rgb(245, 158, 60);
+pub const DONE: Color32 = Color32::from_rgb(58, 70, 88);
+
+/// 結びの種類の色（関わる・分けた一部・待たされる）。待たされるは破線でも分ける。
+pub const RELATED: Color32 = Color32::from_rgb(77, 160, 240);
+pub const PART_OF: Color32 = Color32::from_rgb(196, 206, 240);
+pub const BLOCKED_BY: Color32 = Color32::from_rgb(235, 150, 64);
+
+/// ローカルでない相手の色（Jira・GitHub の写し・t- の課題・ほかの外の課題）。
+pub const JIRA: Color32 = Color32::from_rgb(76, 141, 255);
+pub const GITHUB: Color32 = Color32::from_rgb(176, 140, 255);
+pub const TASK: Color32 = Color32::from_rgb(104, 200, 184);
+pub const EXTERNAL: Color32 = Color32::from_rgb(154, 164, 178);
+
 /// 見た目を決める（起こす時に 1 度）。
 pub fn apply(ctx: &Context) {
     ctx.set_theme(Theme::Dark);

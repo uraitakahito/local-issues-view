@@ -10,3 +10,5 @@
 - 定義と API（AI-121）。local-issues の定義（Smithy）から作った呼ぶ側の crate で、課題の一覧を読む道 `GET /api/board`（課題・結び・結ぶ相手・結んでくる数）を足す。画面はまだ読まない。
   - 読む先: local-issues 0.1.0 から（`ListIssues`。読むだけ）。
   - 動かし方: 設定 `LOCAL_ISSUES_VIEW_UPSTREAM_URL`（local-issues の API の聞く先。既定 `http://127.0.0.1:8811`）を足す。container では `-e LOCAL_ISSUES_VIEW_UPSTREAM_URL=http://local-issues.box:8080` を付けて起こす。
+- 案 1 結びの星図（AI-121）。`/` が `/api/board` を読み（60 秒ごとに読み直す）、課題を床の内の楕円に、ローカルでない相手（外の課題と t- の課題）を外の楕円に置き、結びを種類ごとの色の光る線で描く（自前の shader。WebGL2）。上げた課題には白い光の環と札、右の板に選んだ課題の中身（選んでいなければまとめ）、下に凡例。済みは「済みも出す」で出し、絞り（すべて・上げた・待ち・外の課題）で出す課題を絞る（選んだ課題が隠れていれば、済みを出し絞りを外す）。外の課題の link は新しいタブで開く。URL の引数 `issue=local-N`・`done=1`・`only=raised|waiting|outside`。本文の「課題の画面（作りかけ）」の字は無くした。
+  - 読む先・動かし方は変わらない。

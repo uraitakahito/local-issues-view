@@ -1,33 +1,38 @@
-//! 画面（[`App`]）の試験。egui_kittest で部品を名で引いて見る（絵の比べはしない）。
+//! 画面（[`App`]）の試験。egui_kittest で部品を名で引いて見る（絵の比べはしない。光る物は GPU の時だけ描くので、ここでは
+//! 名札・札・右の板・凡例を見る）。
 //!
 //! 日本語の字は、試験の font に無いので、描けない字を許す（部品は名で引くので、字が描けなくても見られる）。
 #![cfg(not(target_arch = "wasm32"))]
 
 mod common;
 
+use egui::Role;
+use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
-use local_issues_view_app::{App, Lang, Status};
+use local_issues_view_app::{App, Effect, Failure, Lang, Status};
 use local_issues_view_core::VERSION;
+use local_issues_view_core::problem::Problem;
+use local_issues_view_core::text::Text;
 
 #[test]
-fn 上の帯に題と版と_3_つの見方を出し_今あるのは結びの星図だけ() {
+fn 上の帯に題と版と_3_つの見方を出し_今あるのは結びの星図だけ_読むまでは読んでいる字() {
     for (lang, version, chart, soon, body) in [
         (
             Lang::Ja,
             format!("版 {VERSION}"),
             "結びの星図",
             ["先回りの板（準備中）", "結びの織物（準備中）"],
-            "課題の画面（作りかけ）",
+            "課題を読んでいます…",
         ),
         (
             Lang::En,
             format!("Version {VERSION}"),
             "Star chart of links",
             ["Order board (coming soon)", "Weave of links (coming soon)"],
-            "The issues screen (work in progress)",
+            "Loading the issues…",
         ),
     ] {
-        let harness = common::harness(App::new(lang));
+        let harness = common::harness(App::new(lang, ""));
         harness.get_by_label("local-issues-view");
         harness.get_by_label(&version);
         assert!(!harness.get_by_label(chart).accesskit_node().is_disabled());
@@ -44,7 +49,208 @@ fn 上の帯に題と版と_3_つの見方を出し_今あるのは結びの星�
             Status {
                 state: "ready",
                 lang: lang.id(),
+                board: "loading",
+                issues: String::new(),
+                raised: String::new(),
+                issue: String::new(),
             }
+        );
+    }
+}
+
+#[test]
+fn 星図に課題の名札と相手の名と_上げた札と凡例を出す() {
+    let harness = common::loaded("");
+    for name in [
+        "local-4 見本の課題 D",
+        "local-2 見本の課題 B",
+        "local-1 見本の課題 A",
+        "t-ab12",
+        "EXAMPLE-1",
+        "上げた: local-4（見本の言葉 4）",
+        // 訳が在れば、言葉でなく訳を出す。
+        "上げた: local-2（見本の訳）",
+        "待たされる",
+        "t- の課題",
+    ] {
+        harness.get_by_label(name);
+    }
+    let status = harness.state().status();
+    assert_eq!(
+        (status.board, status.issues.as_str(), status.raised.as_str()),
+        ("ready", "3", "2")
+    );
+    // 選んでいなければ、右の板はまとめ。
+    harness.get_by_label("課題 4 個");
+    harness.get_by_label("local-2: 見本の訳");
+}
+
+#[test]
+fn 済みは隠し_済みも出すを押すと出して_url_に残す() {
+    let mut harness = common::loaded("");
+    assert!(harness.query_by_label("local-5 見本の課題 E").is_none());
+    harness.get_by_label("済みも出す").click();
+    harness.run();
+    harness.get_by_label("local-5 見本の課題 E");
+    assert_eq!(harness.state().status().issues, "4");
+    let effects = harness.state_mut().take_effects();
+    assert_eq!(effects, [Effect::Push("/?done=1".into())]);
+
+    // URL の引数で開いても出す。
+    let harness = common::loaded("?done=1");
+    harness.get_by_label("local-5 見本の課題 E");
+}
+
+#[test]
+fn 課題を押すと右の板に中身を出し_url_に残す() {
+    let mut harness = common::loaded("");
+    harness.get_by_label("local-2 見本の課題 B").click();
+    harness.run();
+    for text in [
+        "見本の課題 B",
+        "上げた（example-ceo）",
+        "上げた言葉: 見本の言葉 2",
+        "上げた訳: 見本の訳",
+        "build の待ち（20 分）",
+        "結び 2 つ",
+        "local-1 見本の課題 A（進行中）",
+        "結んでくる課題 0",
+    ] {
+        harness.get_by_label(text);
+    }
+    assert_eq!(harness.state().status().issue, "local-2");
+    let effects = harness.state_mut().take_effects();
+    assert_eq!(effects, [Effect::Push("/?issue=local-2".into())]);
+
+    // 右の板の、ローカルの相手を押すと、その課題に移る。外の相手は、写しの題と状態を出す。
+    harness
+        .get_by_label("local-1 見本の課題 A（進行中）")
+        .click();
+    harness.run();
+    harness.get_by_label("見本の外の課題 1");
+    harness.get_by_label("[To Do]");
+    harness.get_by_label("結んでくる課題 3");
+    // 選びを外す。
+    harness.get_by_label("選びを外す").click();
+    harness.run();
+    harness.get_by_label("課題 4 個");
+    assert_eq!(harness.state().status().issue, "");
+}
+
+#[test]
+fn 読めなければ_server_の訳を出す() {
+    let why = Text::new("upstream-failed")
+        .with("service", "local-issues")
+        .with("why", Text::new("upstream-slow"));
+    let failure = || Failure::Answered {
+        status: 503,
+        body: serde_json::to_vec(&Problem::new(why.clone())).unwrap(),
+    };
+    let expected =
+        "local-issues に聞けません（時間内に答えがありません）。少し待ってから読み直してください";
+    let harness = common::opened("", Err(failure()));
+    harness.get_by_label("課題を読めません");
+    harness.get_by_label(expected);
+    assert_eq!(harness.state().status().board, "failed");
+
+    let harness = common::opened("", Err(Failure::Unreachable));
+    harness.get_by_label("server に届きません");
+}
+
+#[test]
+fn 絞りは_1_つを選び_出す課題を絞って_url_に残す() {
+    let mut harness = common::loaded("");
+    harness.get_by_role_and_label(Role::Button, "待ち").click();
+    harness.run();
+    // 待ち: 状態が待ちか、待ちの長さの在る local-2 だけ。
+    assert_eq!(harness.state().status().issues, "1");
+    assert!(harness.query_by_label("local-1 見本の課題 A").is_none());
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Push("/?only=waiting".into())]
+    );
+    // 外の課題: t- の課題に結ぶ local-2 と、外の課題に結ぶ local-1。
+    harness
+        .get_by_role_and_label(Role::Button, "外の課題")
+        .click();
+    harness.run();
+    assert_eq!(harness.state().status().issues, "2");
+    let harness = common::loaded("?only=raised");
+    assert_eq!(harness.state().status().issues, "2");
+    harness.get_by_label("上げた: local-4（見本の言葉 4）");
+}
+
+#[test]
+fn 開いた_戻った課題が済みなら_済みも出して今の履歴を替え_積まない() {
+    let mut harness = common::loaded("?issue=local-5");
+    let status = harness.state().status();
+    assert_eq!(
+        (status.issue.as_str(), status.issues.as_str()),
+        ("local-5", "4")
+    );
+    harness.get_by_label("local-5 見本の課題 E");
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Replace("/?issue=local-5&done=1".into())]
+    );
+
+    // 戻るで、済みを隠した URL に来た: 直すが、履歴は積まない。
+    let mut harness = common::loaded("");
+    harness.state_mut().moved("?issue=local-5");
+    harness.run();
+    assert_eq!(harness.state().status().issues, "4");
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Replace("/?issue=local-5&done=1".into())]
+    );
+}
+
+#[test]
+fn 選んだ課題が絞りから外れれば絞りを外し_開いた時は替え_選んだ時は積む() {
+    // 開いた: local-1 は上げていないので、上げたの絞りを外す。
+    let mut harness = common::loaded("?only=raised&issue=local-1");
+    assert_eq!(harness.state().status().issues, "3");
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Replace("/?issue=local-1".into())]
+    );
+
+    // 選んだ: 待ちに絞って local-2 を選んだ所から、右の板の local-1（進行中）へ移る。
+    let mut harness = common::loaded("?issue=local-2&only=waiting");
+    assert_eq!(harness.state().status().issues, "1");
+    assert!(harness.state_mut().take_effects().is_empty());
+    harness
+        .get_by_label("local-1 見本の課題 A（進行中）")
+        .click();
+    harness.run();
+    assert_eq!(harness.state().status().issues, "3");
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Push("/?issue=local-1".into())]
+    );
+}
+
+#[test]
+fn 名札が遠くに置かれても_ほかの課題の点を押すと_その課題を選ぶ() {
+    // 狭い枠に、長い題の課題を並べる（名札は、点の近くに置けず遠くへ回る）。
+    let board = common::crowded(12);
+    let mut app = App::new(Lang::Ja, "");
+    common::answer_fetch(&mut app, Ok(serde_json::to_vec(&board).unwrap()));
+    let mut harness = Harness::builder()
+        .with_size(egui::vec2(760.0, 460.0))
+        .allow_missing_glyphs()
+        .build_ui_state(|ui, app: &mut App| app.ui(ui), app);
+    harness.run();
+    for issue in &board.issues {
+        harness
+            .get_by_role_and_label(Role::Button, &issue.key)
+            .click();
+        harness.run();
+        assert_eq!(
+            harness.state().status().issue,
+            issue.key,
+            "{} の点",
+            issue.key
         );
     }
 }
