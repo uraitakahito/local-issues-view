@@ -172,6 +172,13 @@ pub(crate) fn de_check_outbound(
             Some(::aws_smithy_json::deserialize::Token::EndObject { .. }) => break,
             Some(::aws_smithy_json::deserialize::Token::ObjectKey { key, .. }) => {
                 match key.to_unescaped()?.as_ref() {
+                    "allowedSet" => {
+                        builder = builder.set_allowed_set(
+                            ::aws_smithy_json::deserialize::token::expect_bool_or_null(
+                                tokens.next(),
+                            )?,
+                        );
+                    }
                     "checked" => {
                         builder = builder.set_checked(
                             ::aws_smithy_json::deserialize::token::expect_bool_or_null(
@@ -185,13 +192,6 @@ pub(crate) fn de_check_outbound(
                                 tokens,
                                 _value,
                                 depth + 1,
-                            )?,
-                        );
-                    }
-                    "ownersSet" => {
-                        builder = builder.set_owners_set(
-                            ::aws_smithy_json::deserialize::token::expect_bool_or_null(
-                                tokens.next(),
                             )?,
                         );
                     }

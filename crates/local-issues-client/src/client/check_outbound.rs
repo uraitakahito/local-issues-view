@@ -5,10 +5,10 @@ impl super::Client {
     /// - The fluent builder is configurable:
     ///   - [`text(impl Into<String>)`](crate::operation::check_outbound::builders::CheckOutboundFluentBuilder::text) / [`set_text(Option<String>)`](crate::operation::check_outbound::builders::CheckOutboundFluentBuilder::set_text):<br>required: **true**<br>外へ出す字（commit の文・PR の本文・コメントなど）。<br>
     ///   - [`repo(impl Into<String>)`](crate::operation::check_outbound::builders::CheckOutboundFluentBuilder::repo) / [`set_repo(Option<String>)`](crate::operation::check_outbound::builders::CheckOutboundFluentBuilder::set_repo):<br>required: **false**<br>的の repo（`owner/repo`。大文字・小文字を問わない）。<br>
-    ///   - [`gist(bool)`](crate::operation::check_outbound::builders::CheckOutboundFluentBuilder::gist) / [`set_gist(Option<bool>)`](crate::operation::check_outbound::builders::CheckOutboundFluentBuilder::set_gist):<br>required: **false**<br>owner に依らず外へ出る的（gist）。true なら、いつも当てる。<br>
+    ///   - [`gist(bool)`](crate::operation::check_outbound::builders::CheckOutboundFluentBuilder::gist) / [`set_gist(Option<bool>)`](crate::operation::check_outbound::builders::CheckOutboundFluentBuilder::set_gist):<br>required: **false**<br>owner に依らず外へ出る的（gist）。true なら、いつも当てる（`repo` が無い時も当てる）。<br>
     /// - On success, responds with [`CheckOutboundOutput`](crate::operation::check_outbound::CheckOutboundOutput) with field(s):
-    ///   - [`checked(bool)`](crate::operation::check_outbound::CheckOutboundOutput::checked): 当てたか（的が会社の owner か gist の時）。
-    ///   - [`owners_set(bool)`](crate::operation::check_outbound::CheckOutboundOutput::owners_set): 会社の owner の一覧が 1 つ以上在るか（空なら、gist のほかは当てない）。
+    ///   - [`checked(bool)`](crate::operation::check_outbound::CheckOutboundOutput::checked): 当てたか（的が出してよい owner の repo でない時）。
+    ///   - [`allowed_set(bool)`](crate::operation::check_outbound::CheckOutboundOutput::allowed_set): 出してよい owner の一覧が 1 つ以上在るか（空なら、みなの的に当てる）。
     ///   - [`matches(Vec::<OutboundMatch>)`](crate::operation::check_outbound::CheckOutboundOutput::matches): 当たった物（番号の順）。当てなかった時は空。
     /// - On failure, responds with [`SdkError<CheckOutboundError>`](crate::operation::check_outbound::CheckOutboundError)
     pub fn check_outbound(

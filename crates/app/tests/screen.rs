@@ -7,6 +7,7 @@
 mod common;
 
 use egui::Role;
+use egui::accesskit::Toggled;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT as _, Queryable as _};
 use local_issues_view_app::{App, Effect, Failure, Lang, Status};
@@ -289,11 +290,7 @@ fn 先回りの板は_課題を一覧の並びのまま札にし_待ちの帯は
     }
     // 帯は待ちの在る local-2 だけ。時の軸は 1 時間（目盛りは今と 1 時間後）。
     harness.get_by_label("local-2 の待ち 20 分");
-    let bars = harness.query_all_by(|node| {
-        node.label()
-            .is_some_and(|label| label.starts_with("local-") && label.contains("の待ち"))
-    });
-    assert_eq!(bars.count(), 1);
+    assert_eq!(harness.state().status().bars, "local-2");
     harness.get_by_label("今");
     harness.get_by_label("1 時間後");
     // 右の板は、星図と同じ（選んでいなければ、まとめ）。
@@ -330,8 +327,8 @@ fn 先回りの板の札を押すと選び_右の板に中身を出して_url_�
         harness
             .get_by_role_and_label(Role::Button, "3. local-1 見本の課題 A")
             .accesskit_node()
-            .is_selected(),
-        Some(true)
+            .toggled(),
+        Some(Toggled::True)
     );
 }
 
@@ -340,13 +337,13 @@ fn 上の帯の見方の名を押すと_url_の引数をそのままに見方を
     let mut harness = common::loaded_at("/order", "?done=1");
     let order = harness.get_by_label("先回りの板");
     assert!(!order.accesskit_node().is_disabled());
-    assert_eq!(order.accesskit_node().is_selected(), Some(true));
+    assert_eq!(order.accesskit_node().toggled(), Some(Toggled::True));
     assert_eq!(
         harness
             .get_by_label("結びの星図")
             .accesskit_node()
-            .is_selected(),
-        Some(false)
+            .toggled(),
+        Some(Toggled::False)
     );
     assert_eq!(
         harness

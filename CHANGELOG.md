@@ -7,6 +7,7 @@
 - 案 2 先回りの板（`/order`。AI-121）。`/api/board` の並びのまま、先に始める順の札（並びの番号・番号と題・状態・上げた言葉と白い環・待ちの種類と長さ・結ぶ外の課題と t- の課題）を並べ、右の今からの時の軸に、待ちの長さが在る課題だけ待ちが明けるまでの帯を描く（egui の形だけ）。済み・絞り・選び（`done=1`・`only=`・`issue=`）と右の板は星図と同じ。上の帯の見方の名を押すと、URL の引数をそのままに `/` と `/order` を移る。
 - server: `/order` でも画面の入口を配る。
 - ブラウザの試験が読む欄に `data-view`・`data-order`・`data-bars` を足した。
+- 呼ぶ側の crate を local-issues の定義 v0.2.1 から作り直した（`ci/upstream.env` の `LOCAL_ISSUES_VERSION=0.2.1`）。画面が読む `ListIssues` とその形は変わらないので、読む先は今どおり local-issues 0.1.0 から読める。
 - 案 3 結びの織物（`/weave`。AI-121）。egui を使わない 2 つ目の wasm（`crates/weave`）で、WebGL2 に直に描く（GLSL ES 3.00）。横の糸がローカルの課題（`/api/board` の並びのまま。済みは隠す）、縦の糸がローカルでない相手（外の課題と t- の課題。糸の下に結ぶ課題の数）、交わる所の光る結び目が結び（色は結びの種類）、ローカルの課題どうしの結びは右の端を括る弧。上げた課題は白く太い糸、待ちの課題の糸はゆっくり明滅する。地は紫の夜。字（上の帯・糸の名・右の板・凡例）は canvas の上の HTML なので、選べて検索できる。済み・絞り・選び（`done=1`・`only=`・`issue=`）と右の板はほかの見方と同じ。上の帯の「結びの織物」は押せるようになり、URL の引数をそのままに `/weave` を開く（「準備中」の字は外した）。
 - server: `/weave` で結びの織物の入口（`/` と同じ CSP）と、その style・起こす script・wasm（`/weave.css`・`/weave-boot.js`・`/weave.js`・`/weave_bg.wasm`）を配る。許しの文に `local-issues-view-weave.third-party.txt` を足した（image の `/licenses` は file 7 つ。`/licenses/` でも返す）。
 - URL の引数を読む所（`query`）を、2 つの画面が使うので芯（`crates/core`）に移した。

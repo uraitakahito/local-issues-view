@@ -36,7 +36,7 @@ pub(crate) mod shape_check_outbound;
 
 pub(crate) mod shape_create_issue;
 
-pub(crate) mod shape_get_company_owners;
+pub(crate) mod shape_get_allowed_owners;
 
 pub(crate) mod shape_get_health;
 
@@ -51,8 +51,6 @@ pub(crate) mod shape_lower_issue;
 pub(crate) mod shape_put_external_ref;
 
 pub(crate) mod shape_raise_issue;
-
-pub(crate) mod shape_set_company_owners;
 
 pub(crate) mod shape_unlink_issue;
 
@@ -85,8 +83,6 @@ pub(crate) mod shape_payload_too_large;
 pub(crate) mod shape_put_external_ref_input;
 
 pub(crate) mod shape_raise_issue_input;
-
-pub(crate) mod shape_set_company_owners_input;
 
 pub(crate) mod shape_unavailable;
 
