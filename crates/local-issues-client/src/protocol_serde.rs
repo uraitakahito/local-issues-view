@@ -48,9 +48,13 @@ pub(crate) mod shape_list_issues;
 
 pub(crate) mod shape_lower_issue;
 
+pub(crate) mod shape_pair_issue;
+
 pub(crate) mod shape_put_external_ref;
 
 pub(crate) mod shape_raise_issue;
+
+pub(crate) mod shape_sync_counterpart;
 
 pub(crate) mod shape_unlink_issue;
 
@@ -66,6 +70,8 @@ pub(crate) fn or_empty_doc(data: &[u8]) -> &[u8] {
 
 pub(crate) mod shape_check_outbound_input;
 
+pub(crate) mod shape_counterpart_exists;
+
 pub(crate) mod shape_create_issue_input;
 
 pub(crate) mod shape_forbidden;
@@ -78,11 +84,15 @@ pub(crate) mod shape_lower_issue_input;
 
 pub(crate) mod shape_not_found;
 
+pub(crate) mod shape_pair_issue_input;
+
 pub(crate) mod shape_payload_too_large;
 
 pub(crate) mod shape_put_external_ref_input;
 
 pub(crate) mod shape_raise_issue_input;
+
+pub(crate) mod shape_sync_counterpart_input;
 
 pub(crate) mod shape_unavailable;
 

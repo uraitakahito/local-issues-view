@@ -149,9 +149,13 @@ mod list_issues;
 
 mod lower_issue;
 
+mod pair_issue;
+
 mod put_external_ref;
 
 mod raise_issue;
+
+mod sync_counterpart;
 
 mod unlink_issue;
 

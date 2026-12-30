@@ -22,7 +22,9 @@ impl crate::operation::update_issue::builders::UpdateIssueInputBuilder {
 }
 /// Fluent builder constructing a request to `UpdateIssue`.
 ///
-/// 課題の題・本文・状態・待ちを変える。送った欄だけを変える（1 つも無ければ 400）。 待ちを外すのは `clearExpectedWait: true`（`expectedWait` と一緒に送ると 400）。
+/// 課題の題・本文・状態・待ち・親を変える。送った欄だけを変える（1 つも無ければ 400）。 待ちを外すのは `clearExpectedWait: true`（`expectedWait` と一緒に送ると 400）。親を外すのは `clearParent: true`（`parent` と一緒に送ると 400）。 - 親: 在るローカルの課題 1 つ。無い課題・自分・自分を祖先に持つ課題（輪）は 400。 - 対の課題（`counterpart` を持つ）の題と状態は替えない（400。正本は Jira・GitHub で、題と状態は roster の読み直しが書く）。 ただし読めない印（`counterpartLostAt`）の付いた対だけは、`note`（訳）を添えて状態を `done` にできる。 `note` は本文の終わりに 1 行足す（`済みにした訳（&lt;書いた人&gt;・&lt;時刻&gt;）: <note>
+/// `）。ほかの時に `note` を送ると 400。
+/// </note>
 #[derive(::std::clone::Clone, ::std::fmt::Debug)]
 pub struct UpdateIssueFluentBuilder {
     handle: ::std::sync::Arc<crate::client::Handle>,
@@ -201,6 +203,48 @@ impl UpdateIssueFluentBuilder {
     #[allow(missing_docs)] // documentation missing in model
     pub fn get_clear_expected_wait(&self) -> &::std::option::Option<bool> {
         self.inner.get_clear_expected_wait()
+    }
+    /// 親の課題。
+    pub fn parent(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.inner = self.inner.parent(input.into());
+        self
+    }
+    /// 親の課題。
+    pub fn set_parent(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.inner = self.inner.set_parent(input);
+        self
+    }
+    /// 親の課題。
+    pub fn get_parent(&self) -> &::std::option::Option<::std::string::String> {
+        self.inner.get_parent()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn clear_parent(mut self, input: bool) -> Self {
+        self.inner = self.inner.clear_parent(input);
+        self
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn set_clear_parent(mut self, input: ::std::option::Option<bool>) -> Self {
+        self.inner = self.inner.set_clear_parent(input);
+        self
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn get_clear_parent(&self) -> &::std::option::Option<bool> {
+        self.inner.get_clear_parent()
+    }
+    /// 読めない対を `done` にする時の訳。
+    pub fn note(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.inner = self.inner.note(input.into());
+        self
+    }
+    /// 読めない対を `done` にする時の訳。
+    pub fn set_note(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.inner = self.inner.set_note(input);
+        self
+    }
+    /// 読めない対を `done` にする時の訳。
+    pub fn get_note(&self) -> &::std::option::Option<::std::string::String> {
+        self.inner.get_note()
     }
     /// 書いた人の名。
     pub fn actor(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {

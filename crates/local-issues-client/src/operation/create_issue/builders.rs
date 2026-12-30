@@ -22,7 +22,7 @@ impl crate::operation::create_issue::builders::CreateIssueInputBuilder {
 }
 /// Fluent builder constructing a request to `CreateIssue`.
 ///
-/// 課題を 1 つ足す。番号は server が採る（同時に足しても重ならない。消した番号も使い直さない）。
+/// 課題を 1 つ足す。番号は server が採る（同時に足しても重ならない。消した番号も使い直さない）。 - `counterpart` を付けると、その外の課題の対として作る。同じ外の課題の対が在れば 409 `CounterpartExists`（在る番号を返す）。 `title` は 200 字までなので、外の課題の題が長ければ、送る側が頭の 200 字に切って送る（`PairIssue`・`SyncCounterpart` が 写しの題から作る対の題と同じ字になり、`CheckOutbound` が写しの題と同じと見る）。 - `parent` は在るローカルの課題だけ（無ければ 400）。
 #[derive(::std::clone::Clone, ::std::fmt::Debug)]
 pub struct CreateIssueFluentBuilder {
     handle: ::std::sync::Arc<crate::client::Handle>,
@@ -173,6 +173,34 @@ impl CreateIssueFluentBuilder {
     /// 待ちの長さと種類（先回りして片付けられる課題の、待つ物）。
     pub fn get_expected_wait(&self) -> &::std::option::Option<crate::types::ExpectedWait> {
         self.inner.get_expected_wait()
+    }
+    /// 対にする外の課題の Key。
+    pub fn counterpart(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.inner = self.inner.counterpart(input.into());
+        self
+    }
+    /// 対にする外の課題の Key。
+    pub fn set_counterpart(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.inner = self.inner.set_counterpart(input);
+        self
+    }
+    /// 対にする外の課題の Key。
+    pub fn get_counterpart(&self) -> &::std::option::Option<::std::string::String> {
+        self.inner.get_counterpart()
+    }
+    /// 親の課題。
+    pub fn parent(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.inner = self.inner.parent(input.into());
+        self
+    }
+    /// 親の課題。
+    pub fn set_parent(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.inner = self.inner.set_parent(input);
+        self
+    }
+    /// 親の課題。
+    pub fn get_parent(&self) -> &::std::option::Option<::std::string::String> {
+        self.inner.get_parent()
     }
     /// 書いた人の名。
     pub fn actor(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {

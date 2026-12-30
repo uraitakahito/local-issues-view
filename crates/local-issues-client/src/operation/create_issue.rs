@@ -194,6 +194,16 @@ impl ::aws_smithy_runtime_api::client::interceptors::Intercept
                 captured.insert("status", value);
             }
         }
+        if requested.should_capture("counterpart") {
+            if let ::std::option::Option::Some(value) = input.counterpart.as_deref() {
+                captured.insert("counterpart", value);
+            }
+        }
+        if requested.should_capture("parent") {
+            if let ::std::option::Option::Some(value) = input.parent.as_deref() {
+                captured.insert("parent", value);
+            }
+        }
         if requested.should_capture("actor") {
             if let ::std::option::Option::Some(value) = input.actor.as_deref() {
                 captured.insert("actor", value);
@@ -396,13 +406,15 @@ mod create_issue_test {
 pub enum CreateIssueError {
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationError(crate::types::error::ValidationError),
+    /// 同じ外の課題の対が、もう在る（対は外の課題 1 つに 1 つ）。`PairIssue` では、名指した課題がもう別の対を持つ時も。 送り直した `CreateIssue` もこれで返るので、`key` の課題を使う（2 つ作らない）。
+    CounterpartExists(crate::types::error::CounterpartExists),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::types::error::Forbidden),
     /// 本文が上限より大きい。どの操作の前でも効く。
     PayloadTooLarge(crate::types::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::types::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::types::error::Unavailable),
     /// An unexpected error occurred (e.g., invalid JSON returned by the service or an unknown error code).
     #[deprecated(
@@ -446,6 +458,9 @@ impl CreateIssueError {
             Self::ValidationError(e) => {
                 ::aws_smithy_types::error::metadata::ProvideErrorMetadata::meta(e)
             }
+            Self::CounterpartExists(e) => {
+                ::aws_smithy_types::error::metadata::ProvideErrorMetadata::meta(e)
+            }
             Self::Forbidden(e) => {
                 ::aws_smithy_types::error::metadata::ProvideErrorMetadata::meta(e)
             }
@@ -464,6 +479,10 @@ impl CreateIssueError {
     /// Returns `true` if the error kind is `CreateIssueError::ValidationError`.
     pub fn is_validation_error(&self) -> bool {
         matches!(self, Self::ValidationError(_))
+    }
+    /// Returns `true` if the error kind is `CreateIssueError::CounterpartExists`.
+    pub fn is_counterpart_exists(&self) -> bool {
+        matches!(self, Self::CounterpartExists(_))
     }
     /// Returns `true` if the error kind is `CreateIssueError::Forbidden`.
     pub fn is_forbidden(&self) -> bool {
@@ -486,6 +505,7 @@ impl ::std::error::Error for CreateIssueError {
     fn source(&self) -> ::std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match self {
             Self::ValidationError(_inner) => ::std::option::Option::Some(_inner),
+            Self::CounterpartExists(_inner) => ::std::option::Option::Some(_inner),
             Self::Forbidden(_inner) => ::std::option::Option::Some(_inner),
             Self::PayloadTooLarge(_inner) => ::std::option::Option::Some(_inner),
             Self::InternalError(_inner) => ::std::option::Option::Some(_inner),
@@ -498,6 +518,7 @@ impl ::std::fmt::Display for CreateIssueError {
     fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match self {
             Self::ValidationError(_inner) => _inner.fmt(f),
+            Self::CounterpartExists(_inner) => _inner.fmt(f),
             Self::Forbidden(_inner) => _inner.fmt(f),
             Self::PayloadTooLarge(_inner) => _inner.fmt(f),
             Self::InternalError(_inner) => _inner.fmt(f),
@@ -529,6 +550,9 @@ impl ::aws_smithy_types::error::metadata::ProvideErrorMetadata for CreateIssueEr
     fn meta(&self) -> &::aws_smithy_types::error::ErrorMetadata {
         match self {
             Self::ValidationError(_inner) => {
+                ::aws_smithy_types::error::metadata::ProvideErrorMetadata::meta(_inner)
+            }
+            Self::CounterpartExists(_inner) => {
                 ::aws_smithy_types::error::metadata::ProvideErrorMetadata::meta(_inner)
             }
             Self::Forbidden(_inner) => {

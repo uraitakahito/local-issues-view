@@ -59,6 +59,18 @@ pub(crate) fn check_outbound_output_output_correct_errors(
     builder
 }
 
+pub(crate) fn counterpart_exists_correct_errors(
+    mut builder: crate::types::error::builders::CounterpartExistsBuilder,
+) -> crate::types::error::builders::CounterpartExistsBuilder {
+    if builder.message.is_none() {
+        builder.message = Some(Default::default())
+    }
+    if builder.key.is_none() {
+        builder.key = Some(Default::default())
+    }
+    builder
+}
+
 pub(crate) fn create_issue_output_output_correct_errors(
     mut builder: crate::operation::create_issue::builders::CreateIssueOutputBuilder,
 ) -> crate::operation::create_issue::builders::CreateIssueOutputBuilder {
@@ -157,6 +169,20 @@ pub(crate) fn lower_issue_output_output_correct_errors(
     builder
 }
 
+pub(crate) fn pair_issue_output_output_correct_errors(
+    mut builder: crate::operation::pair_issue::builders::PairIssueOutputBuilder,
+) -> crate::operation::pair_issue::builders::PairIssueOutputBuilder {
+    if builder.issue.is_none() {
+        builder.issue = {
+            let builder = crate::types::builders::IssueBuilder::default();
+            crate::serde_util::issue_correct_errors(builder)
+                .build()
+                .ok()
+        }
+    }
+    builder
+}
+
 pub(crate) fn put_external_ref_output_output_correct_errors(
     mut builder: crate::operation::put_external_ref::builders::PutExternalRefOutputBuilder,
 ) -> crate::operation::put_external_ref::builders::PutExternalRefOutputBuilder {
@@ -174,6 +200,20 @@ pub(crate) fn put_external_ref_output_output_correct_errors(
 pub(crate) fn raise_issue_output_output_correct_errors(
     mut builder: crate::operation::raise_issue::builders::RaiseIssueOutputBuilder,
 ) -> crate::operation::raise_issue::builders::RaiseIssueOutputBuilder {
+    if builder.issue.is_none() {
+        builder.issue = {
+            let builder = crate::types::builders::IssueBuilder::default();
+            crate::serde_util::issue_correct_errors(builder)
+                .build()
+                .ok()
+        }
+    }
+    builder
+}
+
+pub(crate) fn sync_counterpart_output_output_correct_errors(
+    mut builder: crate::operation::sync_counterpart::builders::SyncCounterpartOutputBuilder,
+) -> crate::operation::sync_counterpart::builders::SyncCounterpartOutputBuilder {
     if builder.issue.is_none() {
         builder.issue = {
             let builder = crate::types::builders::IssueBuilder::default();

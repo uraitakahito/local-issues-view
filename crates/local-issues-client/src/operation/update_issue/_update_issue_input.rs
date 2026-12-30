@@ -15,6 +15,12 @@ pub struct UpdateIssueInput {
     pub expected_wait: ::std::option::Option<crate::types::ExpectedWait>,
     #[allow(missing_docs)] // documentation missing in model
     pub clear_expected_wait: ::std::option::Option<bool>,
+    /// 親の課題。
+    pub parent: ::std::option::Option<::std::string::String>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub clear_parent: ::std::option::Option<bool>,
+    /// 読めない対を `done` にする時の訳。
+    pub note: ::std::option::Option<::std::string::String>,
     /// 書いた人の名。
     pub actor: ::std::option::Option<::std::string::String>,
 }
@@ -43,6 +49,18 @@ impl UpdateIssueInput {
     pub fn clear_expected_wait(&self) -> ::std::option::Option<bool> {
         self.clear_expected_wait
     }
+    /// 親の課題。
+    pub fn parent(&self) -> ::std::option::Option<&str> {
+        self.parent.as_deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn clear_parent(&self) -> ::std::option::Option<bool> {
+        self.clear_parent
+    }
+    /// 読めない対を `done` にする時の訳。
+    pub fn note(&self) -> ::std::option::Option<&str> {
+        self.note.as_deref()
+    }
     /// 書いた人の名。
     pub fn actor(&self) -> ::std::option::Option<&str> {
         self.actor.as_deref()
@@ -67,6 +85,9 @@ pub struct UpdateIssueInputBuilder {
     pub(crate) status: ::std::option::Option<::std::string::String>,
     pub(crate) expected_wait: ::std::option::Option<crate::types::ExpectedWait>,
     pub(crate) clear_expected_wait: ::std::option::Option<bool>,
+    pub(crate) parent: ::std::option::Option<::std::string::String>,
+    pub(crate) clear_parent: ::std::option::Option<bool>,
+    pub(crate) note: ::std::option::Option<::std::string::String>,
     pub(crate) actor: ::std::option::Option<::std::string::String>,
 }
 impl UpdateIssueInputBuilder {
@@ -158,6 +179,48 @@ impl UpdateIssueInputBuilder {
     pub fn get_clear_expected_wait(&self) -> &::std::option::Option<bool> {
         &self.clear_expected_wait
     }
+    /// 親の課題。
+    pub fn parent(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.parent = ::std::option::Option::Some(input.into());
+        self
+    }
+    /// 親の課題。
+    pub fn set_parent(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.parent = input;
+        self
+    }
+    /// 親の課題。
+    pub fn get_parent(&self) -> &::std::option::Option<::std::string::String> {
+        &self.parent
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn clear_parent(mut self, input: bool) -> Self {
+        self.clear_parent = ::std::option::Option::Some(input);
+        self
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn set_clear_parent(mut self, input: ::std::option::Option<bool>) -> Self {
+        self.clear_parent = input;
+        self
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn get_clear_parent(&self) -> &::std::option::Option<bool> {
+        &self.clear_parent
+    }
+    /// 読めない対を `done` にする時の訳。
+    pub fn note(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.note = ::std::option::Option::Some(input.into());
+        self
+    }
+    /// 読めない対を `done` にする時の訳。
+    pub fn set_note(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.note = input;
+        self
+    }
+    /// 読めない対を `done` にする時の訳。
+    pub fn get_note(&self) -> &::std::option::Option<::std::string::String> {
+        &self.note
+    }
     /// 書いた人の名。
     /// This field is required.
     pub fn actor(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
@@ -187,6 +250,9 @@ impl UpdateIssueInputBuilder {
             status: self.status,
             expected_wait: self.expected_wait,
             clear_expected_wait: self.clear_expected_wait,
+            parent: self.parent,
+            clear_parent: self.clear_parent,
+            note: self.note,
             actor: self.actor,
         })
     }

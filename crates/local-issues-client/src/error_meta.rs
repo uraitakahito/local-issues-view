@@ -3,6 +3,8 @@
 #[non_exhaustive]
 #[derive(::std::fmt::Debug)]
 pub enum Error {
+    /// 同じ外の課題の対が、もう在る（対は外の課題 1 つに 1 つ）。`PairIssue` では、名指した課題がもう別の対を持つ時も。 送り直した `CreateIssue` もこれで返るので、`key` の課題を使う（2 つ作らない）。
+    CounterpartExists(crate::types::error::CounterpartExists),
     /// 受けない要求（`Host` が 127.0.0.1・localhost でない要求・browser の中のページからの書く要求）。どの操作の前でも効く。
     Forbidden(crate::types::error::Forbidden),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
@@ -11,7 +13,7 @@ pub enum Error {
     NotFound(crate::types::error::NotFound),
     /// 本文が上限より大きい。どの操作の前でも効く。
     PayloadTooLarge(crate::types::error::PayloadTooLarge),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::types::error::Unavailable),
     /// A standard error for input validation failures. This should be thrown by services when a member of the input structure falls outside of the modeled or documented constraints.
     ValidationError(crate::types::error::ValidationError),
@@ -29,6 +31,7 @@ pub enum Error {
 impl ::std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Error::CounterpartExists(inner) => inner.fmt(f),
             Error::Forbidden(inner) => inner.fmt(f),
             Error::InternalError(inner) => inner.fmt(f),
             Error::NotFound(inner) => inner.fmt(f),
@@ -58,6 +61,7 @@ impl From<::aws_smithy_types::error::operation::BuildError> for Error {
 impl ::aws_smithy_types::error::metadata::ProvideErrorMetadata for Error {
     fn meta(&self) -> &::aws_smithy_types::error::metadata::ErrorMetadata {
         match self {
+            Self::CounterpartExists(inner) => inner.meta(),
             Self::Forbidden(inner) => inner.meta(),
             Self::InternalError(inner) => inner.meta(),
             Self::NotFound(inner) => inner.meta(),
@@ -151,6 +155,9 @@ impl From<crate::operation::create_issue::CreateIssueError> for Error {
         match err {
             crate::operation::create_issue::CreateIssueError::ValidationError(inner) => {
                 Error::ValidationError(inner)
+            }
+            crate::operation::create_issue::CreateIssueError::CounterpartExists(inner) => {
+                Error::CounterpartExists(inner)
             }
             crate::operation::create_issue::CreateIssueError::Forbidden(inner) => {
                 Error::Forbidden(inner)
@@ -474,6 +481,61 @@ impl From<crate::operation::lower_issue::LowerIssueError> for Error {
 impl<R>
     From<
         ::aws_smithy_runtime_api::client::result::SdkError<
+            crate::operation::pair_issue::PairIssueError,
+            R,
+        >,
+    > for Error
+where
+    R: Send + Sync + std::fmt::Debug + 'static,
+{
+    fn from(
+        err: ::aws_smithy_runtime_api::client::result::SdkError<
+            crate::operation::pair_issue::PairIssueError,
+            R,
+        >,
+    ) -> Self {
+        match err {
+            ::aws_smithy_runtime_api::client::result::SdkError::ServiceError(context) => {
+                Self::from(context.into_err())
+            }
+            _ => Error::Unhandled(crate::error::sealed_unhandled::Unhandled {
+                meta: ::aws_smithy_types::error::metadata::ProvideErrorMetadata::meta(&err).clone(),
+                source: err.into(),
+            }),
+        }
+    }
+}
+impl From<crate::operation::pair_issue::PairIssueError> for Error {
+    fn from(err: crate::operation::pair_issue::PairIssueError) -> Self {
+        match err {
+            crate::operation::pair_issue::PairIssueError::ValidationError(inner) => {
+                Error::ValidationError(inner)
+            }
+            crate::operation::pair_issue::PairIssueError::NotFound(inner) => Error::NotFound(inner),
+            crate::operation::pair_issue::PairIssueError::CounterpartExists(inner) => {
+                Error::CounterpartExists(inner)
+            }
+            crate::operation::pair_issue::PairIssueError::Forbidden(inner) => {
+                Error::Forbidden(inner)
+            }
+            crate::operation::pair_issue::PairIssueError::PayloadTooLarge(inner) => {
+                Error::PayloadTooLarge(inner)
+            }
+            crate::operation::pair_issue::PairIssueError::InternalError(inner) => {
+                Error::InternalError(inner)
+            }
+            crate::operation::pair_issue::PairIssueError::Unavailable(inner) => {
+                Error::Unavailable(inner)
+            }
+            crate::operation::pair_issue::PairIssueError::Unhandled(inner) => {
+                Error::Unhandled(inner)
+            }
+        }
+    }
+}
+impl<R>
+    From<
+        ::aws_smithy_runtime_api::client::result::SdkError<
             crate::operation::put_external_ref::PutExternalRefError,
             R,
         >,
@@ -571,6 +633,63 @@ impl From<crate::operation::raise_issue::RaiseIssueError> for Error {
                 Error::Unavailable(inner)
             }
             crate::operation::raise_issue::RaiseIssueError::Unhandled(inner) => {
+                Error::Unhandled(inner)
+            }
+        }
+    }
+}
+impl<R>
+    From<
+        ::aws_smithy_runtime_api::client::result::SdkError<
+            crate::operation::sync_counterpart::SyncCounterpartError,
+            R,
+        >,
+    > for Error
+where
+    R: Send + Sync + std::fmt::Debug + 'static,
+{
+    fn from(
+        err: ::aws_smithy_runtime_api::client::result::SdkError<
+            crate::operation::sync_counterpart::SyncCounterpartError,
+            R,
+        >,
+    ) -> Self {
+        match err {
+            ::aws_smithy_runtime_api::client::result::SdkError::ServiceError(context) => {
+                Self::from(context.into_err())
+            }
+            _ => Error::Unhandled(crate::error::sealed_unhandled::Unhandled {
+                meta: ::aws_smithy_types::error::metadata::ProvideErrorMetadata::meta(&err).clone(),
+                source: err.into(),
+            }),
+        }
+    }
+}
+impl From<crate::operation::sync_counterpart::SyncCounterpartError> for Error {
+    fn from(err: crate::operation::sync_counterpart::SyncCounterpartError) -> Self {
+        match err {
+            crate::operation::sync_counterpart::SyncCounterpartError::ValidationError(inner) => {
+                Error::ValidationError(inner)
+            }
+            crate::operation::sync_counterpart::SyncCounterpartError::NotFound(inner) => {
+                Error::NotFound(inner)
+            }
+            crate::operation::sync_counterpart::SyncCounterpartError::CounterpartExists(inner) => {
+                Error::CounterpartExists(inner)
+            }
+            crate::operation::sync_counterpart::SyncCounterpartError::Forbidden(inner) => {
+                Error::Forbidden(inner)
+            }
+            crate::operation::sync_counterpart::SyncCounterpartError::PayloadTooLarge(inner) => {
+                Error::PayloadTooLarge(inner)
+            }
+            crate::operation::sync_counterpart::SyncCounterpartError::InternalError(inner) => {
+                Error::InternalError(inner)
+            }
+            crate::operation::sync_counterpart::SyncCounterpartError::Unavailable(inner) => {
+                Error::Unavailable(inner)
+            }
+            crate::operation::sync_counterpart::SyncCounterpartError::Unhandled(inner) => {
                 Error::Unhandled(inner)
             }
         }
@@ -687,6 +806,7 @@ impl From<crate::operation::update_issue::UpdateIssueError> for Error {
 impl ::std::error::Error for Error {
     fn source(&self) -> std::option::Option<&(dyn ::std::error::Error + 'static)> {
         match self {
+            Error::CounterpartExists(inner) => inner.source(),
             Error::Forbidden(inner) => inner.source(),
             Error::InternalError(inner) => inner.source(),
             Error::NotFound(inner) => inner.source(),

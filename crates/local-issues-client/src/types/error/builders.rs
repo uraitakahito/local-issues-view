@@ -9,4 +9,6 @@ pub use crate::types::error::_unavailable::UnavailableBuilder;
 
 pub use crate::types::error::_validation_exception::ValidationErrorBuilder;
 
+pub use crate::types::error::_counterpart_exists::CounterpartExistsBuilder;
+
 pub use crate::types::error::_not_found::NotFoundBuilder;

@@ -7,6 +7,12 @@ pub struct ListIssuesInput {
     pub status: ::std::option::Option<::std::string::String>,
     /// 結ぶ相手の Key: 別のローカルの課題（`local-3`）・roster の課題（`t-abcd`）・Jira の課題（`ABC-12`）・ GitHub の Issue か PR（`owner/repo#12`。owner と repo は小文字に寄せて持つ）。形は server が読む（違えば 400）。
     pub linked_to: ::std::option::Option<::std::string::String>,
+    /// 課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。
+    pub parent: ::std::option::Option<::std::string::String>,
+    /// 外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。
+    pub counterpart: ::std::option::Option<::std::string::String>,
+    #[allow(missing_docs)] // documentation missing in model
+    pub has_counterpart: ::std::option::Option<bool>,
     /// 1 ページの数（1〜100。既定 50）。
     pub max_results: ::std::option::Option<i32>,
     /// 次のページの印（前の答えの物をそのまま渡す。形は決めない）。
@@ -20,6 +26,18 @@ impl ListIssuesInput {
     /// 結ぶ相手の Key: 別のローカルの課題（`local-3`）・roster の課題（`t-abcd`）・Jira の課題（`ABC-12`）・ GitHub の Issue か PR（`owner/repo#12`。owner と repo は小文字に寄せて持つ）。形は server が読む（違えば 400）。
     pub fn linked_to(&self) -> ::std::option::Option<&str> {
         self.linked_to.as_deref()
+    }
+    /// 課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。
+    pub fn parent(&self) -> ::std::option::Option<&str> {
+        self.parent.as_deref()
+    }
+    /// 外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。
+    pub fn counterpart(&self) -> ::std::option::Option<&str> {
+        self.counterpart.as_deref()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn has_counterpart(&self) -> ::std::option::Option<bool> {
+        self.has_counterpart
     }
     /// 1 ページの数（1〜100。既定 50）。
     pub fn max_results(&self) -> ::std::option::Option<i32> {
@@ -45,6 +63,9 @@ impl ListIssuesInput {
 pub struct ListIssuesInputBuilder {
     pub(crate) status: ::std::option::Option<::std::string::String>,
     pub(crate) linked_to: ::std::option::Option<::std::string::String>,
+    pub(crate) parent: ::std::option::Option<::std::string::String>,
+    pub(crate) counterpart: ::std::option::Option<::std::string::String>,
+    pub(crate) has_counterpart: ::std::option::Option<bool>,
     pub(crate) max_results: ::std::option::Option<i32>,
     pub(crate) next_token: ::std::option::Option<::std::string::String>,
 }
@@ -76,6 +97,48 @@ impl ListIssuesInputBuilder {
     /// 結ぶ相手の Key: 別のローカルの課題（`local-3`）・roster の課題（`t-abcd`）・Jira の課題（`ABC-12`）・ GitHub の Issue か PR（`owner/repo#12`。owner と repo は小文字に寄せて持つ）。形は server が読む（違えば 400）。
     pub fn get_linked_to(&self) -> &::std::option::Option<::std::string::String> {
         &self.linked_to
+    }
+    /// 課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。
+    pub fn parent(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.parent = ::std::option::Option::Some(input.into());
+        self
+    }
+    /// 課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。
+    pub fn set_parent(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.parent = input;
+        self
+    }
+    /// 課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。
+    pub fn get_parent(&self) -> &::std::option::Option<::std::string::String> {
+        &self.parent
+    }
+    /// 外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。
+    pub fn counterpart(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.counterpart = ::std::option::Option::Some(input.into());
+        self
+    }
+    /// 外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。
+    pub fn set_counterpart(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.counterpart = input;
+        self
+    }
+    /// 外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。
+    pub fn get_counterpart(&self) -> &::std::option::Option<::std::string::String> {
+        &self.counterpart
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn has_counterpart(mut self, input: bool) -> Self {
+        self.has_counterpart = ::std::option::Option::Some(input);
+        self
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn set_has_counterpart(mut self, input: ::std::option::Option<bool>) -> Self {
+        self.has_counterpart = input;
+        self
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn get_has_counterpart(&self) -> &::std::option::Option<bool> {
+        &self.has_counterpart
     }
     /// 1 ページの数（1〜100。既定 50）。
     pub fn max_results(mut self, input: i32) -> Self {
@@ -115,6 +178,9 @@ impl ListIssuesInputBuilder {
         ::std::result::Result::Ok(crate::operation::list_issues::ListIssuesInput {
             status: self.status,
             linked_to: self.linked_to,
+            parent: self.parent,
+            counterpart: self.counterpart,
+            has_counterpart: self.has_counterpart,
             max_results: self.max_results,
             next_token: self.next_token,
         })

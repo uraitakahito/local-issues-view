@@ -189,6 +189,16 @@ impl ::aws_smithy_runtime_api::client::interceptors::Intercept
                 captured.insert("linkedTo", value);
             }
         }
+        if requested.should_capture("parent") {
+            if let ::std::option::Option::Some(value) = input.parent.as_deref() {
+                captured.insert("parent", value);
+            }
+        }
+        if requested.should_capture("counterpart") {
+            if let ::std::option::Option::Some(value) = input.counterpart.as_deref() {
+                captured.insert("counterpart", value);
+            }
+        }
         if requested.should_capture("nextToken") {
             if let ::std::option::Option::Some(value) = input.next_token.as_deref() {
                 captured.insert("nextToken", value);
@@ -278,17 +288,38 @@ impl ::aws_smithy_runtime_api::client::ser_de::SerializeRequest for ListIssuesRe
                         query.push_kv("linkedTo", &::aws_smithy_http::query::fmt_string(inner_2));
                     }
                 }
-                if let ::std::option::Option::Some(inner_3) = &_input.max_results {
+                if let ::std::option::Option::Some(inner_3) = &_input.parent {
+                    {
+                        query.push_kv("parent", &::aws_smithy_http::query::fmt_string(inner_3));
+                    }
+                }
+                if let ::std::option::Option::Some(inner_4) = &_input.counterpart {
                     {
                         query.push_kv(
-                            "maxResults",
-                            ::aws_smithy_types::primitive::Encoder::from(*inner_3).encode(),
+                            "counterpart",
+                            &::aws_smithy_http::query::fmt_string(inner_4),
                         );
                     }
                 }
-                if let ::std::option::Option::Some(inner_4) = &_input.next_token {
+                if let ::std::option::Option::Some(inner_5) = &_input.has_counterpart {
                     {
-                        query.push_kv("nextToken", &::aws_smithy_http::query::fmt_string(inner_4));
+                        query.push_kv(
+                            "hasCounterpart",
+                            ::aws_smithy_types::primitive::Encoder::from(*inner_5).encode(),
+                        );
+                    }
+                }
+                if let ::std::option::Option::Some(inner_6) = &_input.max_results {
+                    {
+                        query.push_kv(
+                            "maxResults",
+                            ::aws_smithy_types::primitive::Encoder::from(*inner_6).encode(),
+                        );
+                    }
+                }
+                if let ::std::option::Option::Some(inner_7) = &_input.next_token {
+                    {
+                        query.push_kv("nextToken", &::aws_smithy_http::query::fmt_string(inner_7));
                     }
                 }
                 ::std::result::Result::Ok(())
@@ -396,6 +427,46 @@ mod list_issues_test {
         ::pretty_assertions::assert_eq!(http_request.method(), "GET", "method was incorrect");
         ::pretty_assertions::assert_eq!(uri.path(), "/issues", "path was incorrect");
     }
+
+    /// 親・対・対かの絞りも query
+    /// Test ID: LocalIssuesListIssuesCounterpartRequest
+    #[::tokio::test]
+    #[::tracing_test::traced_test]
+    async fn local_issues_list_issues_counterpart_request_request() {
+        let (http_client, request_receiver) =
+            ::aws_smithy_http_client::test_util::capture_request(None);
+        let config_builder = crate::config::Config::builder()
+            .with_test_defaults()
+            // TODO(https://github.com/smithy-lang/smithy-rs/issues/4177):
+            //  Until the incorrect separation is addressed, we need to rely on this workaround.
+            .allow_no_auth()
+            .endpoint_url("https://example.com");
+
+        let client = crate::Client::from_conf(config_builder.http_client(http_client).build());
+        let result = client
+            .list_issues()
+            .set_parent(::std::option::Option::Some("local-1".to_owned()))
+            .set_counterpart(::std::option::Option::Some("EXAMPLE-1".to_owned()))
+            .set_has_counterpart(::std::option::Option::Some(true))
+            .set_max_results(::std::option::Option::Some(10))
+            .send()
+            .await;
+        let _ = dbg!(result);
+        let http_request = request_receiver.expect_request();
+        let expected_query_params = &[
+            "parent=local-1",
+            "counterpart=EXAMPLE-1",
+            "hasCounterpart=true",
+            "maxResults=10",
+        ];
+        ::aws_smithy_protocol_test::assert_ok(::aws_smithy_protocol_test::validate_query_string(
+            &http_request,
+            expected_query_params,
+        ));
+        let uri: ::http_1x::Uri = http_request.uri().parse().expect("invalid URI sent");
+        ::pretty_assertions::assert_eq!(http_request.method(), "GET", "method was incorrect");
+        ::pretty_assertions::assert_eq!(uri.path(), "/issues", "path was incorrect");
+    }
 }
 
 /// Error type for the `ListIssuesError` operation.
@@ -410,7 +481,7 @@ pub enum ListIssuesError {
     PayloadTooLarge(crate::types::error::PayloadTooLarge),
     /// server の中で失敗した。訳は server の記録に書き、答えの `message` は決まった字にする。
     InternalError(crate::types::error::InternalError),
-    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る）。`UnlinkIssue` は、外れていれば 2 度目が 404。
+    /// 混んでいる・時間がかかりすぎた。少し待って送り直す。 書く操作の時間切れは、待つのをやめただけで、書き込みは終わりまで走る（書けたか分からない）。送り直す前に読んで確かめる: `CreateIssue` は送り直すと同じ課題が 2 つできうる（`ListIssues` で在るかを見る。`counterpart` を付けた時は、2 度目が 409 `CounterpartExists` で在る番号を返す）。`UnlinkIssue` は、外れていれば 2 度目が 404。
     Unavailable(crate::types::error::Unavailable),
     /// An unexpected error occurred (e.g., invalid JSON returned by the service or an unknown error code).
     #[deprecated(
