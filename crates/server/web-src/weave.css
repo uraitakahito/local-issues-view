@@ -180,6 +180,29 @@ body {
   color: var(--fg);
 }
 
+/* 外の課題を読めない対と、親が済んで開いた子（右の端の橙。訳は右の板に字で出す）。 */
+.row.warn {
+  box-shadow: inset -3px 0 0 var(--waiting);
+}
+
+.row.selected.warn {
+  box-shadow: inset 3px 0 0 var(--accent), inset -3px 0 0 var(--waiting);
+}
+
+/* 対の札（Jira EXAMPLE-1 など。正本を新しいタブで開く）。子の名の字下げは、page.rs が padding-left に置く。 */
+.pair {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 11px;
+  text-decoration: none;
+}
+
+a.pair:hover {
+  text-decoration: underline;
+}
+
 /* 縦の糸の名（上の帯に斜めに）と、糸の下の数。 */
 .column {
   position: absolute;
@@ -270,6 +293,25 @@ body {
 
 #detail a {
   color: var(--accent);
+}
+
+#detail .box {
+  margin: 8px 0;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+#detail .box.warn {
+  border: 2px solid var(--waiting);
+}
+
+#detail .warn-text {
+  color: var(--waiting);
+}
+
+#detail .finished {
+  color: var(--raised);
 }
 
 #detail button.close {

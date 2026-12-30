@@ -5,7 +5,8 @@
 use egui_kittest::Harness;
 use local_issues_view_app::{App, Effect, Failure, Lang};
 use local_issues_view_core::board::{
-    Board, BoardIssue, BoardLink, LinkKind, Peer, PeerKind, Raised, Status, Wait, WaitKind,
+    Board, BoardIssue, BoardLink, Counterpart, LinkKind, Peer, PeerKind, Raised, Status, Wait,
+    WaitKind,
 };
 
 /// 画面を、試験の枠に載せる。日本語の字は試験の font に無いので、幅は見ない。
@@ -44,6 +45,11 @@ pub fn loaded_at(path: &str, search: &str) -> Harness<'static, App> {
     opened_at(path, search, Ok(serde_json::to_vec(&board()).unwrap()))
 }
 
+/// path `path` で、作り物の対と子の課題（[`family`]）を読めた画面。
+pub fn family_at(path: &str, search: &str) -> Harness<'static, App> {
+    opened_at(path, search, Ok(serde_json::to_vec(&family()).unwrap()))
+}
+
 /// 頼まれた読み（`/api/board`）に答える。
 pub fn answer_fetch(app: &mut App, answer: Result<Vec<u8>, Failure>) {
     let effects = app.take_effects();
@@ -78,6 +84,10 @@ fn issue(n: u32, status: Status, links: Vec<BoardLink>) -> BoardIssue {
         expected_wait: None,
         links,
         incoming: 0,
+        counterpart: None,
+        parent: None,
+        children: 0,
+        children_done: 0,
     }
 }
 
@@ -156,6 +166,53 @@ pub fn crowded(n: u32) -> Board {
     Board {
         as_of: 1,
         issues,
+        peers: Vec::new(),
+    }
+}
+
+/// 作り物の対と子の課題 7 つ（並びは `/api/board` のまま: 子は親の直後）。
+/// - local-1: Jira の対（30 分前に写した）。子は local-2 と、済みの local-3。
+/// - local-4: 外の課題を読めない GitHub の対。子は済みの local-5 だけ（子はみな済み）。
+/// - local-6: 済みの課題。子の local-7 は開いたまま。
+pub fn family() -> Board {
+    let as_of = 1_798_000_100_000;
+    let child = |n: u32, status: Status, parent: &str| BoardIssue {
+        parent: Some(parent.into()),
+        ..issue(n, status, vec![])
+    };
+    let mut one = issue(1, Status::InProgress, vec![]);
+    one.counterpart = Some(Counterpart {
+        key: "EXAMPLE-1".into(),
+        tool: Some("jira".into()),
+        url: Some("https://example.atlassian.net/browse/EXAMPLE-1".into()),
+        state: Some("In Progress".into()),
+        copied_at: Some(as_of - 30 * 60_000),
+        lost_at: None,
+    });
+    (one.children, one.children_done) = (2, 1);
+    let mut four = issue(4, Status::Todo, vec![]);
+    four.counterpart = Some(Counterpart {
+        key: "example/repo#1".into(),
+        tool: Some("github".into()),
+        url: Some("https://github.com/example/repo/issues/1".into()),
+        state: Some("open".into()),
+        copied_at: Some(as_of - 3 * 60 * 60_000),
+        lost_at: Some(as_of - 60 * 60_000),
+    });
+    (four.children, four.children_done) = (1, 1);
+    let mut six = issue(6, Status::Done, vec![]);
+    (six.children, six.children_done) = (1, 0);
+    Board {
+        as_of,
+        issues: vec![
+            one,
+            child(2, Status::Todo, "local-1"),
+            child(3, Status::Done, "local-1"),
+            four,
+            child(5, Status::Done, "local-4"),
+            six,
+            child(7, Status::Todo, "local-6"),
+        ],
         peers: Vec::new(),
     }
 }

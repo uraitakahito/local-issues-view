@@ -2,7 +2,9 @@
 //! 字はみな HTML の字（`textContent`。HTML として読ませない）なので、選べて、ブラウザの検索で引ける。
 //! 置き場所は `loom.rs` の数（CSS の px）。style は `weave.css` に書き、ここは位置（`top`・`left`）と色だけを CSSOM で置く。
 //! 押した時の動き（`data-pick`・`data-only`・`data-act`）は `web.rs` が、`document` で 1 度だけ聞く。
-use local_issues_view_core::board::{Board, BoardIssue, LinkKind, PeerKind, Status, WaitKind};
+use local_issues_view_core::board::{
+    Board, BoardIssue, Counterpart, LinkKind, PeerKind, Status, WaitKind,
+};
 use local_issues_view_core::query::{Only, Query};
 use local_issues_view_core::{NAME, VERSION};
 use wasm_bindgen::JsCast;
@@ -10,9 +12,15 @@ use wasm_bindgen::prelude::*;
 use web_sys::{Document, Element, HtmlElement, HtmlInputElement};
 
 use crate::loom::{FOOT, HEAD, Loom, ROW};
-use crate::paint::{css, link_color, peer_color, status_color};
+use crate::paint::{css, link_color, peer_color, status_color, tool_color};
 use crate::state::{PATH, Weave};
-use crate::words::{Lang, t, t_with, text};
+use crate::words::{Lang, length, t, t_with, text};
+
+/// 子の名の字下げ（CSS の px。1 段ごと）と、段の上限（egui の画面の先回りの板と同じ）。
+const INDENT: f32 = 20.0;
+const MAX_DEPTH: usize = 4;
+/// 横の糸の名の左の空き（`weave.css` の `.row` の `padding-left` と同じ）。
+const ROW_PAD: f32 = 14.0;
 
 /// 結びの星図と先回りの板の path（egui の画面。上の帯の link）。
 const OTHERS: [(&str, &str); 2] = [("/", "view-chart"), ("/order", "view-order")];
@@ -174,6 +182,7 @@ impl Page {
                 Only::Raised => "filter-raised",
                 Only::Waiting => "filter-waiting",
                 Only::Outside => "filter-outside",
+                Only::Paired => "filter-paired",
             };
             let button = self.add(band, "button", "only", &t(lang, key))?;
             button.set_attribute("type", "button")?;
@@ -214,6 +223,8 @@ impl Page {
                 (issue.status == Status::Done, " done"),
                 (picked_row == Some(r), " selected"),
                 (near_rows.contains(&r), " near"),
+                // 外の課題を読めない対と、親が済んで開いた子（右の板に字で訳を出す）。
+                (issue.lost() || board.left_open(issue), " warn"),
             ] {
                 if on {
                     class.push_str(name);
@@ -240,9 +251,23 @@ impl Page {
                     status_name(lang, issue.status)
                 ),
             )?;
-            place(&item, &[("top", row.y - ROW / 2.0), ("height", ROW)])?;
+            let depth = row.depth.min(MAX_DEPTH);
+            if depth > 0 {
+                item.set_attribute("data-depth", &depth.to_string())?;
+            }
+            place(
+                &item,
+                &[
+                    ("top", row.y - ROW / 2.0),
+                    ("height", ROW),
+                    ("padding-left", ROW_PAD + INDENT * depth as f32),
+                ],
+            )?;
             let key = self.add(&item, "span", "key", &issue.key)?;
             paint_text(&key, &css(status_color(issue.status)))?;
+            if let Some(pair) = &issue.counterpart {
+                self.pair(lang, &item, pair)?;
+            }
             self.add(&item, "span", "title", &issue.title)?;
         }
 
@@ -308,6 +333,23 @@ impl Page {
         Ok(())
     }
 
+    /// 対の札（`Jira EXAMPLE-1`）。写しの URL が在れば、正本を新しいタブで開く link（押しても課題は選ばない。`web.rs`）。
+    fn pair(&self, lang: Lang, parent: &Element, pair: &Counterpart) -> Result<Element, JsValue> {
+        let tag = pair_tag(lang, pair);
+        let chip = match &pair.url {
+            Some(url) => {
+                let link = self.add(parent, "a", "pair", &tag)?;
+                link.set_attribute("href", url)?;
+                link.set_attribute("target", "_blank")?;
+                link.set_attribute("rel", "noopener noreferrer")?;
+                link
+            }
+            None => self.add(parent, "span", "pair", &tag)?,
+        };
+        paint_text(&chip, &css(tool_color(pair.tool.as_deref())))?;
+        Ok(chip)
+    }
+
     /// 課題を選ぶ link（`href` は、その課題を選んだ URL。押すと `web.rs` が履歴に積む）。
     fn pick_link(
         &self,
@@ -368,6 +410,10 @@ impl Page {
                 &t_with(lang, key, &[("minutes", &minutes)]),
             )?;
         }
+        if let Some(pair) = &issue.counterpart {
+            self.pair_box(lang, board, pair)?;
+        }
+        self.family(weave, board, issue)?;
         let count = issue.links.len().to_string();
         if issue.links.is_empty() {
             self.add(detail, "p", "", &t(lang, "detail-no-links"))?;
@@ -450,6 +496,115 @@ impl Page {
         Ok(())
     }
 
+    /// 対の外の課題: 正本の link（新しいタブで開く）・外の状態の名・写した時刻。読めない対は橙の縁。
+    fn pair_box(&self, lang: Lang, board: &Board, pair: &Counterpart) -> Result<(), JsValue> {
+        let lost = pair.lost_at.is_some();
+        let frame = self.add(
+            &self.detail,
+            "div",
+            if lost {
+                "box warn pair-box"
+            } else {
+                "box pair-box"
+            },
+            "",
+        )?;
+        self.add(&frame, "p", "mute small", &t(lang, "detail-pair"))?;
+        let line = self.add(&frame, "p", "", "")?;
+        self.pair(lang, &line, pair)?;
+        if let Some(state) = &pair.state {
+            self.add(
+                &frame,
+                "p",
+                "",
+                &t_with(lang, "detail-pair-state", &[("state", state)]),
+            )?;
+        }
+        if let Some(at) = pair.copied_at {
+            let minutes = u32::try_from((board.as_of - at).max(0) / 60_000).unwrap_or(u32::MAX);
+            let since = length(lang, minutes);
+            self.add(
+                &frame,
+                "p",
+                "mute",
+                &t_with(lang, "detail-pair-copied", &[("length", &since)]),
+            )?;
+        }
+        if lost {
+            self.add(&frame, "p", "warn-text", &t(lang, "detail-pair-lost"))?;
+        }
+        self.add(&frame, "p", "mute small", &t(lang, "detail-pair-source"))?;
+        Ok(())
+    }
+
+    /// 親と子: 親（押すと移る。親が済んで、この課題が開いていれば橙の縁）・子の数と済みの数・子（押すと移る）・子がみな済んだ
+    /// 対の知らせ。
+    fn family(&self, weave: &Weave, board: &Board, issue: &BoardIssue) -> Result<(), JsValue> {
+        let (lang, detail) = (weave.lang, &self.detail);
+        if let Some(key) = &issue.parent {
+            let open = board.left_open(issue);
+            let frame = self.add(
+                detail,
+                "div",
+                if open {
+                    "box warn parent-box"
+                } else {
+                    "box parent-box"
+                },
+                "",
+            )?;
+            self.add(&frame, "p", "mute small", &t(lang, "detail-parent"))?;
+            let line = self.add(&frame, "p", "", "")?;
+            match board.parent_of(issue) {
+                Some(parent) => {
+                    let words = format!("{} {}", parent.key, parent.title);
+                    self.pick_link(&line, &weave.query, &parent.key, &words)?;
+                    self.add(
+                        &line,
+                        "span",
+                        "mute",
+                        &format!("（{}）", status_name(lang, parent.status)),
+                    )?;
+                }
+                None => {
+                    line.set_text_content(Some(&t_with(lang, "detail-missing", &[("key", key)])));
+                }
+            }
+            if open {
+                self.add(&frame, "p", "warn-text", &t(lang, "detail-parent-done"))?;
+            }
+        }
+        if issue.children > 0 {
+            let (count, done) = (issue.children.to_string(), issue.children_done.to_string());
+            self.add(
+                detail,
+                "p",
+                "children",
+                &t_with(
+                    lang,
+                    "detail-children",
+                    &[("count", &count), ("done", &done)],
+                ),
+            )?;
+            let list = self.add(detail, "ul", "links", "")?;
+            for child in board.children_of(issue) {
+                let item = self.add(&list, "li", "", "")?;
+                let words = format!("{} {}", child.key, child.title);
+                self.pick_link(&item, &weave.query, &child.key, &words)?;
+                self.add(
+                    &item,
+                    "span",
+                    "mute",
+                    &format!("（{}）", status_name(lang, child.status)),
+                )?;
+            }
+            if issue.children_finished() {
+                self.add(detail, "p", "finished", &t(lang, "detail-children-done"))?;
+            }
+        }
+        Ok(())
+    }
+
     fn summary(&self, weave: &Weave, board: &Board) -> Result<(), JsValue> {
         let (lang, detail) = (weave.lang, &self.detail);
         let total = board.issues.len().to_string();
@@ -525,6 +680,8 @@ impl Page {
             "weave-legend-arc",
             "weave-legend-raised",
             "weave-legend-waiting",
+            "weave-legend-child",
+            "legend-warn",
         ] {
             self.add(&self.legend, "li", "", &t(lang, key))?;
         }
@@ -574,6 +731,17 @@ fn link_name(lang: Lang, kind: LinkKind) -> String {
             LinkKind::BlockedBy => "link-blocked-by",
         },
     )
+}
+
+/// 対の札の字（`Jira EXAMPLE-1`・`GitHub example/repo#1`。egui の画面と同じ）。知らない道具は写しの道具の字のまま、
+/// 写しが無ければ Key だけ。
+fn pair_tag(lang: Lang, pair: &Counterpart) -> String {
+    match pair.tool.as_deref() {
+        Some("jira") => format!("{} {}", t(lang, "peer-jira"), pair.key),
+        Some("github") => format!("{} {}", t(lang, "peer-github"), pair.key),
+        Some(tool) => format!("{tool} {}", pair.key),
+        None => pair.key.clone(),
+    }
 }
 
 fn peer_kind_name(lang: Lang, kind: PeerKind, tool: Option<&str>) -> String {

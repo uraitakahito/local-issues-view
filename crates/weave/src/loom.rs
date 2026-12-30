@@ -1,6 +1,7 @@
 //! 織物の並べ方（[`Loom`]）: 横の糸・縦の糸・結び目・右の弧の位置。HTML の字の置き場所も、GPU で描く物も、ここの数を使う。
 //!
-//! - 横の糸（[`Row`]）: 出す課題（済みと絞りを掛けた後）を、`/api/board` の並びのまま上から。並べ替えない。
+//! - 横の糸（[`Row`]）: 出す課題（済みと絞りを掛けた後）を、`/api/board` の並びのまま上から（子の課題は親の直後）。並べ替えない。
+//!   子の課題の名は、親を出している時だけ字下げする（[`Row::depth`]）。
 //! - 縦の糸（[`Column`]）: ローカルでない相手（外の課題と t- の課題）のうち、出す課題のどれかが結ぶ物を、`peers` の並びで左から。
 //!   糸の下に、その相手に結ぶ出す課題の数（[`Column::count`]）。
 //! - 結び目（[`Knot`]）: 出す課題から、ローカルでない相手への結び 1 つに 1 つ（同じ相手への結びが 2 つ在れば、横に少しずらして 2 つ）。
@@ -45,6 +46,8 @@ pub struct Row {
     pub raised: bool,
     /// 待ち（状態が待ちか、待ちの長さと種類が在る。絞りの「待ち」と同じ）。糸がゆっくり明滅する。
     pub waiting: bool,
+    /// 名の字下げの段（親を出している子は、親の 1 つ下）。
+    pub depth: usize,
 }
 
 /// 縦の糸 1 本（ローカルでない相手 1 つ）。
@@ -107,6 +110,7 @@ pub struct Loom {
 impl Loom {
     /// `board` を、URL の引数 `query`（済みと絞り）で並べる。
     pub fn new(board: &Board, query: &Query) -> Self {
+        let depths = board.depths(|issue| query.shows(issue));
         let rows: Vec<Row> = board
             .issues
             .iter()
@@ -119,6 +123,7 @@ impl Loom {
                 status: issue.status,
                 raised: issue.raised.is_some(),
                 waiting: Only::Waiting.keeps(issue),
+                depth: depths[i],
             })
             .collect();
         let row_of: HashMap<&str, usize> = rows
@@ -293,6 +298,10 @@ pub(crate) mod tests {
             expected_wait: None,
             links,
             incoming: 0,
+            counterpart: None,
+            parent: None,
+            children: 0,
+            children_done: 0,
         }
     }
 
@@ -442,6 +451,30 @@ pub(crate) mod tests {
         let loom = Loom::new(&board, &Query::parse("only=raised"));
         assert_eq!(keys(&board, &loom), ["local-4"]);
         assert!(loom.arcs.is_empty());
+    }
+
+    #[test]
+    fn 子の名は_親を出している時だけ字下げする() {
+        let mut board = board();
+        // local-3 の親は local-1（その前の行）、済みの local-5 の子として local-6 を足す。
+        board.issues[3].parent = Some("local-1".into());
+        let mut six = issue(6, Status::Todo, vec![]);
+        six.parent = Some("local-5".into());
+        board.issues.push(six);
+        let depths = |loom: &Loom| loom.rows.iter().map(|row| row.depth).collect::<Vec<_>>();
+        let loom = Loom::new(&board, &Query::default());
+        assert_eq!(
+            keys(&board, &loom).last().map(String::as_str),
+            Some("local-6")
+        );
+        assert_eq!(depths(&loom), [0, 0, 0, 1, 0]);
+        // 済みの local-5 も出すと、local-6 は local-5 の下に下がる。
+        let loom = Loom::new(&board, &Query::parse("done=1"));
+        assert_eq!(depths(&loom), [0, 0, 0, 1, 0, 1]);
+        // 絞りで親が隠れると、字下げしない。
+        let loom = Loom::new(&board, &Query::parse("only=waiting"));
+        assert_eq!(keys(&board, &loom), ["local-2", "local-3"]);
+        assert_eq!(depths(&loom), [0, 0]);
     }
 
     #[test]

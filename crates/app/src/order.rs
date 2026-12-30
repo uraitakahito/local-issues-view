@@ -1,9 +1,10 @@
 //! 先回りの板（`/order`）: 左に「先に始める順」の札、右に今からの時の軸と、待ちの見込みの光る帯。
 //!
-//! - 札の並びは `/api/board` の並びのまま（上げた課題が上げた時刻の新しい順に頭、その後に作った順）。並べ替えない。
-//!   済みと絞りは、星図と同じ（[`visible`]）。
-//! - 札: 並びの番号・番号（Key）と題・状態・上げた印（番号のまわりの白い環と、上げた言葉）・待ち（種類と長さ）・
-//!   結ぶ外の課題と t- の課題の小さな札。押すと選ぶ（右の板に中身を出す）。
+//! - 札の並びは `/api/board` の並びのまま（上げた課題が上げた時刻の新しい順に頭、その後に番号の順。子の課題は親の直後）。
+//!   並べ替えない。済みと絞りは、星図と同じ（[`visible`]）。子の札は、親の札を出している時だけ字下げする（[`INDENT`]）。
+//! - 札: 並びの番号・番号（Key）と対の札（`Jira EXAMPLE-1`。押すと正本を新しいタブで開く）と題・状態・上げた印（番号の
+//!   まわりの白い環と、上げた言葉）・待ち（種類と長さ）・結ぶ外の課題と t- の課題の小さな札。押すと選ぶ（右の板に中身を出す）。
+//!   外の課題を読めない対と、親が済んで開いた子は、橙の縁と字で知らせる。
 //! - 帯: 待ちの長さと種類が在る課題だけ。今（`asOf`）に始めた時に、待ちが明けるまでを、札と同じ行に描く。軸の目盛りは時間。
 //!
 //! 描くのは egui の形と部品だけ（自前の shader は使わない）。光って見える帯は、薄い四角を重ねて描く。字と押す所には、
@@ -12,11 +13,13 @@ use egui::{
     Color32, FontId, Id, Pos2, Rangef, Rect, Role, ScrollArea, Sense, Stroke, StrokeKind, Ui,
     UiBuilder, WidgetInfo, pos2, vec2,
 };
-use local_issues_view_core::board::{Board, BoardIssue, PeerKind, Status, Wait, WaitKind};
+use local_issues_view_core::board::{
+    Board, BoardIssue, Counterpart, PeerKind, Status, Wait, WaitKind,
+};
 
 use crate::chart::draw::{Mark, Pick, name_tag, swatch};
 use crate::chart::layout::{short, visible};
-use crate::chart::{PeerLook, status_color, status_name};
+use crate::chart::{PeerLook, pair_tag, status_color, status_name};
 use crate::i18n::{t, t_with};
 use crate::query::Query;
 use crate::theme;
@@ -41,6 +44,15 @@ const BAR: f32 = 14.0;
 const MIN_BAR: f32 = 4.0;
 /// 札に出す上げた言葉の長さ（字）。
 const WORDS: usize = 20;
+/// 子の札の字下げ（点。1 段ごと）。
+pub const INDENT: f32 = 20.0;
+/// 字下げの段の上限（深い子も、札の幅を残す）。
+const MAX_DEPTH: usize = 4;
+
+/// 字下げの幅（点）。
+pub fn indent(depth: usize) -> f32 {
+    INDENT * depth.min(MAX_DEPTH) as f32
+}
 
 /// 待ちの長さの字（`20 分`・`2 時間`・`1 時間 30 分`）。
 pub fn length(minutes: u32) -> String {
@@ -155,6 +167,7 @@ pub fn show(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
         );
     }
 
+    let depths = board.depths(|issue| query.shows(issue));
     let mut pick = None;
     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         let height = ROW * shown.len() as f32 + PAD;
@@ -171,8 +184,11 @@ pub fn show(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
         for (n, &i) in shown.iter().enumerate() {
             let issue = &board.issues[i];
             let top = area.top() + ROW * n as f32;
-            let rect =
-                Rect::from_min_size(pos2(area.left() + PAD, top + 4.0), vec2(card_w, ROW - 8.0));
+            let shift = indent(depths[i]);
+            let rect = Rect::from_min_size(
+                pos2(area.left() + PAD + shift, top + 4.0),
+                vec2(card_w - shift, ROW - 8.0),
+            );
             let chosen = selected == Some(issue.key.as_str());
             // 札の字は札の中で切る（窓が狭くて札を縮めた時に、長い上げた言葉が時の軸と帯に重ならない）。
             let clip = rect.intersect(ui.clip_rect());
@@ -212,8 +228,18 @@ fn card(ui: &Ui, board: &Board, issue: &BoardIssue, n: usize, rect: Rect, chosen
     let response = ui.interact(rect, id, Sense::click());
     let tag = format!("{n}. {}", name_tag(&issue.key, &issue.title));
     response.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, &tag));
+    // 外の課題を読めない対と、親が済んで開いた子（色だけに頼らず、2 行目に字も出す）。
+    let warning = if issue.lost() {
+        Some(t("detail-pair-lost"))
+    } else if board.left_open(issue) {
+        Some(t("detail-parent-done"))
+    } else {
+        None
+    };
     let edge = if chosen {
         Stroke::new(2.0, theme::ACCENT)
+    } else if warning.is_some() {
+        Stroke::new(2.0, theme::WAITING)
     } else if response.hovered() {
         Stroke::new(1.0, theme::MUTE)
     } else {
@@ -249,12 +275,16 @@ fn card(ui: &Ui, board: &Board, issue: &BoardIssue, n: usize, rect: Rect, chosen
     }
     let x = rect.left() + 36.0;
     let key = paint(ui, pos2(x, line), &issue.key, 14.0, theme::ACCENT);
+    let mut at = key.right() + 8.0;
+    if let Some(pair) = &issue.counterpart {
+        at = pair_chip(ui, id.with("pair"), pos2(at, line), pair).right() + 8.0;
+    }
     let title = short(&issue.title, 22);
-    paint(ui, pos2(key.right() + 8.0, line), &title, 14.0, ink);
+    paint(ui, pos2(at, line), &title, 14.0, ink);
 
-    // 2 行目: 状態・上げた言葉。
+    // 2 行目: 状態・知らせ・上げた言葉。
     let line = rect.top() + 27.0;
-    let status = label(
+    let mut status = label(
         ui,
         id.with("status"),
         pos2(x, line),
@@ -262,6 +292,16 @@ fn card(ui: &Ui, board: &Board, issue: &BoardIssue, n: usize, rect: Rect, chosen
         12.0,
         status_color(issue.status),
     );
+    if let Some(warning) = &warning {
+        status = label(
+            ui,
+            id.with("warning"),
+            pos2(status.right() + 10.0, line),
+            warning,
+            12.0,
+            theme::WAITING,
+        );
+    }
     if let Some(raised) = &issue.raised {
         let words = t_with(
             "order-raised",
@@ -328,6 +368,42 @@ fn card(ui: &Ui, board: &Board, issue: &BoardIssue, n: usize, rect: Rect, chosen
     clicked
 }
 
+/// 対の札（`Jira EXAMPLE-1`）を `at`（左上）に描く。写しの URL が在れば、押すと正本を新しいタブで開く（札の名は link）。
+/// 描いた枠を返す。
+fn pair_chip(ui: &Ui, id: Id, at: Pos2, pair: &Counterpart) -> Rect {
+    let tag = pair_tag(pair);
+    let color = PeerLook::tool(pair.tool.as_deref()).color();
+    let painter = ui.painter();
+    let galley = painter.layout_no_wrap(tag.clone(), FontId::proportional(11.0), color);
+    let frame = Rect::from_min_size(at + vec2(0.0, 1.0), galley.size() + vec2(10.0, 4.0));
+    painter.rect(
+        frame,
+        4.0,
+        color.gamma_multiply(0.12),
+        Stroke::new(1.0, color.gamma_multiply(0.7)),
+        StrokeKind::Inside,
+    );
+    painter.galley(frame.min + vec2(5.0, 2.0), galley, color);
+    match &pair.url {
+        Some(url) => {
+            let response = ui.interact(frame, id, Sense::click());
+            response.widget_info(|| WidgetInfo::labeled(Role::Link, true, &tag));
+            if response.clicked() {
+                // 正本は、新しいタブで開く（板を開いたままにする）。
+                ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+            }
+            response
+                .on_hover_text(url)
+                .on_hover_cursor(egui::CursorIcon::PointingHand);
+        }
+        None => {
+            let response = ui.interact(frame, id, Sense::hover());
+            response.widget_info(|| WidgetInfo::labeled(Role::Label, true, &tag));
+        }
+    }
+    frame
+}
+
 /// 光って見える帯: 外に広げた薄い四角を重ね、真ん中に明るい芯を引く。選んだ課題の帯は、少し明るく。
 fn glow_bar(ui: &Ui, rect: Rect, chosen: bool) {
     let painter = ui.painter();
@@ -378,6 +454,9 @@ pub fn legend(ui: &mut Ui) {
         swatch(ui, theme::WAITING, Mark::Line);
         ui.label(t("order-legend-bar"));
         ui.label(t("legend-raised"));
+        ui.separator();
+        ui.label(t("order-legend-child"));
+        ui.label(t("legend-warn"));
     });
 }
 
@@ -394,6 +473,16 @@ mod tests {
         assert!((CARD_MIN..CARD).contains(&card), "{card}");
         assert!(520.0 - PAD * 2.0 - card - GAP - 16.0 >= LANE);
         assert_eq!(card_width(300.0), CARD_MIN);
+    }
+
+    #[test]
+    fn 子の札は段ごとに字下げし_深くても上限で止める() {
+        assert_eq!(indent(0), 0.0);
+        assert_eq!(indent(1), INDENT);
+        assert_eq!(indent(2), INDENT * 2.0);
+        assert_eq!(indent(9), INDENT * MAX_DEPTH as f32);
+        // 字下げしても、札の幅はいちばん狭い幅の半分より広い。
+        assert!(CARD_MIN - indent(9) > CARD_MIN / 2.0);
     }
 
     #[test]

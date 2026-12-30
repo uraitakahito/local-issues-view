@@ -62,10 +62,17 @@ pub fn link_color(kind: LinkKind) -> Rgb {
 
 /// 相手の色（写しの道具か、t- の課題か、ほかの外の課題か）。
 pub fn peer_color(peer: &Peer) -> Rgb {
-    match (peer.kind, peer.tool.as_deref()) {
-        (PeerKind::Task, _) => TASK,
-        (_, Some("jira")) => JIRA,
-        (_, Some("github")) => GITHUB,
+    match peer.kind {
+        PeerKind::Task => TASK,
+        _ => tool_color(peer.tool.as_deref()),
+    }
+}
+
+/// 外の課題の写しの道具の色（対の外の課題も使う）。
+pub fn tool_color(tool: Option<&str>) -> Rgb {
+    match tool {
+        Some("jira") => JIRA,
+        Some("github") => GITHUB,
         _ => EXTERNAL,
     }
 }

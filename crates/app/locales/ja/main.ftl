@@ -14,6 +14,7 @@ filter-all = すべて
 filter-raised = 上げた
 filter-waiting = 待ち
 filter-outside = 外の課題
+filter-paired = 対
 
 # 先回りの板
 order-list = 先に始める順
@@ -29,6 +30,7 @@ order-minutes = { $minutes } 分
 order-hours = { $hours } 時間
 order-hours-minutes = { $hours } 時間 { $minutes } 分
 order-legend-bar = 橙の帯 = 今から始めた時の待ちの見込み
+order-legend-child = 字下げした札 = 子の課題
 
 # 課題の読み
 chart-loading = 課題を読んでいます…
@@ -56,6 +58,8 @@ peer-external = ほかの外の課題
 # 凡例
 legend-chord = 内の弦 = ローカルの課題どうし
 legend-raised = 白い環 = 上げた課題
+legend-parent = 親から子
+legend-warn = 橙の縁 = 外の課題を読めない対・親が済んで開いた子
 
 # 上げた印
 raised-tag = 上げた: { $key }（{ $why }）
@@ -71,6 +75,15 @@ detail-links = 結び { $count } つ
 detail-no-links = 結びはありません
 detail-missing = { $key }（一覧に無い）
 detail-incoming = 結んでくる課題 { $count }
+detail-pair = 対の外の課題（正本）
+detail-pair-state = 外の状態: { $state }
+detail-pair-copied = { $length }前に写した
+detail-pair-lost = 外の課題を読めない
+detail-pair-source = 対の状態は外の課題から（ここでは替えない）
+detail-parent = 親
+detail-parent-done = 親は済み。この課題は開いたまま
+detail-children = 子 { $count } つのうち { $done } つ済み
+detail-children-done = 子はみな済み。外の課題を替える時
 detail-close = 選びを外す
 read-only = 読むだけ。上げる・下げる・結ぶのは local-issues で
 

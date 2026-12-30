@@ -1,7 +1,9 @@
 //! `GET /api/board` の答え（[`Board`]）と、local-issues の一覧からそれを組む計算（[`Board::build`]）。
 //!
-//! - 課題の並びは、local-issues の一覧の並びのまま（上げた印のある課題が上げた時刻の新しい順に頭、その後に番号の順）。
-//!   ここでも画面でも並べ替えない。
+//! - 課題の並びは、local-issues の一覧の並び（上げた印のある課題が上げた時刻の新しい順に頭、その後に番号の順）で、子の課題
+//!   （親の在る課題）だけを親の直後に寄せる（[`family`]。上げた子は頭のまま）。画面は並べ替えない。
+//! - 対の課題（Jira・GitHub の共有の課題と対の課題）は、ほかの課題と同じ並びに置き、対の外の課題の Key と写しを
+//!   [`BoardIssue::counterpart`] に持つ。正本は外の課題で、題と状態は local-issues が外から写した物。
 //! - 時刻は、みな UNIX のミリ秒（`i64`）。
 //! - 結ぶ相手は、Key の形で 3 つに分ける（[`PeerKind::of`]）: ローカルの課題（`local-3`）・t- の課題（`t-ab12`）・外の課題
 //!   （Jira の `ABC-12`、GitHub の `owner/repo#12` など、ほかの形のみな）。
@@ -48,6 +50,62 @@ pub struct BoardIssue {
     pub links: Vec<BoardLink>,
     /// ほかのローカルの課題のうち、この課題に結んでいる物の数（1 つの課題からの結びは、種類が違っても 1 つに数える）。
     pub incoming: u32,
+    /// 対の外の課題（正本）。対でなければ欄ごと無い（対の欄を持たない local-issues の答えも同じ）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counterpart: Option<Counterpart>,
+    /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
+    /// 子の課題（この課題を親に持つ一覧の課題）の数。0 なら欄ごと無い（下も同じ）。
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub children: u32,
+    /// そのうち、済みの数。
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub children_done: u32,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
+impl BoardIssue {
+    /// 対の外の課題を読めない（local-issues に読めない印が在る）。
+    pub fn lost(&self) -> bool {
+        self.counterpart
+            .as_ref()
+            .is_some_and(|pair| pair.lost_at.is_some())
+    }
+
+    /// 子がみな済み、対の課題はまだ開いている（外の課題を替える時）。
+    pub fn children_finished(&self) -> bool {
+        self.counterpart.is_some()
+            && self.status != Status::Done
+            && self.children > 0
+            && self.children_done == self.children
+    }
+}
+
+/// 対の外の課題（正本。Jira の `ABC-12` か GitHub の `owner/repo#12`）。
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Counterpart {
+    /// 外の課題の Key。
+    pub key: String,
+    /// 写しの道具（`jira`・`github`）。写しが無ければ欄ごと無い（下の 3 つも同じ）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool: Option<String>,
+    /// 外の課題の URL（`http://`・`https://` の物だけ。ほかの形なら欄ごと無い）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// 外の道具の状態の字（そのまま）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+    /// 写した時刻（ミリ秒）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copied_at: Option<i64>,
+    /// 外の課題を読めないと書かれた時刻（ミリ秒。読めない間の初めの時刻）。読めれば欄ごと無い。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lost_at: Option<i64>,
 }
 
 /// 課題の状態。
@@ -224,6 +282,10 @@ pub struct Listed {
     pub raised: Option<Raised>,
     pub expected_wait: Option<Wait>,
     pub links: Vec<ListedLink>,
+    /// 対の外の課題（URL は、組む時に web の物だけを残す）。
+    pub counterpart: Option<Counterpart>,
+    /// 親の課題の番号。
+    pub parent: Option<String>,
 }
 
 /// 組む元の結び 1 つ。
@@ -254,9 +316,120 @@ pub struct ExternalCopy {
     pub state: String,
 }
 
+/// 子の課題を親の直後に寄せた並び（`listed` の番号）。上げた印のある課題は、親が在っても一覧の所（頭）のまま。親の直後に
+/// 寄せた子の子も、その子の直後に寄せる（兄弟は一覧の並びのまま）。親が一覧に無い子は、一覧の所のまま。親の輪
+/// （local-issues は断る）が在っても落とさず、残りを一覧の並びのまま後ろに置く。
+pub fn family(listed: &[Listed]) -> Vec<usize> {
+    let at: HashMap<&str, usize> = listed
+        .iter()
+        .enumerate()
+        .map(|(i, issue)| (issue.key.as_str(), i))
+        .collect();
+    let mut kids: Vec<Vec<usize>> = vec![Vec::new(); listed.len()];
+    let mut root = vec![true; listed.len()];
+    for (i, issue) in listed.iter().enumerate() {
+        if issue.raised.is_some() {
+            continue;
+        }
+        if let Some(&p) = issue.parent.as_deref().and_then(|p| at.get(p))
+            && p != i
+        {
+            kids[p].push(i);
+            root[i] = false;
+        }
+    }
+    let mut order = Vec::with_capacity(listed.len());
+    let mut placed = vec![false; listed.len()];
+    // 頭（親に寄せない課題）から一覧の並びで。輪に入った残りは、その後に一覧の並びで。
+    let starts = (0..listed.len())
+        .filter(|&i| root[i])
+        .chain(0..listed.len());
+    for start in starts {
+        let mut stack = vec![start];
+        while let Some(i) = stack.pop() {
+            if placed[i] {
+                continue;
+            }
+            placed[i] = true;
+            order.push(i);
+            stack.extend(kids[i].iter().rev().filter(|&&k| !placed[k]));
+        }
+    }
+    order
+}
+
 impl Board {
-    /// local-issues の一覧（並びのまま）から組む。`as_of` は、読んだ時刻（ミリ秒）。
+    /// 字下げの深さ（`issues` の番号ごと）: 上げた印の無い課題で、親が `shown`（出す課題）なら、親の 1 つ下。ほかは 0。
+    /// 子は親の直後に寄せてある（[`family`]）ので、親が出ていれば、子はその下に並ぶ。
+    pub fn depths(&self, shown: impl Fn(&BoardIssue) -> bool) -> Vec<usize> {
+        let at: HashMap<&str, usize> = self
+            .issues
+            .iter()
+            .enumerate()
+            .map(|(i, issue)| (issue.key.as_str(), i))
+            .collect();
+        let mut depths = vec![0; self.issues.len()];
+        for (i, issue) in self.issues.iter().enumerate() {
+            if issue.raised.is_some() {
+                continue;
+            }
+            // 親は前に在る（輪の時は前に無いことが在るので、字下げしない）。
+            if let Some(&p) = issue.parent.as_deref().and_then(|p| at.get(p))
+                && p < i
+                && shown(&self.issues[p])
+            {
+                depths[i] = depths[p] + 1;
+            }
+        }
+        depths
+    }
+
+    /// `issue` の親（一覧に在れば）。
+    pub fn parent_of(&self, issue: &BoardIssue) -> Option<&BoardIssue> {
+        let key = issue.parent.as_deref()?;
+        self.issues.iter().find(|other| other.key == key)
+    }
+
+    /// `issue` の子（並びのまま）。
+    pub fn children_of<'a>(
+        &'a self,
+        issue: &'a BoardIssue,
+    ) -> impl Iterator<Item = &'a BoardIssue> {
+        self.issues
+            .iter()
+            .filter(move |other| other.parent.as_deref() == Some(issue.key.as_str()))
+    }
+
+    /// 親が済み、`issue` はまだ開いている（親が済んでも子は閉じない）。
+    pub fn left_open(&self, issue: &BoardIssue) -> bool {
+        issue.status != Status::Done
+            && self
+                .parent_of(issue)
+                .is_some_and(|parent| parent.status == Status::Done)
+    }
+
+    /// local-issues の一覧（並びのまま）から組む。`as_of` は、読んだ時刻（ミリ秒）。子の課題は親の直後に寄せる（[`family`]）。
     pub fn build(as_of: i64, listed: Vec<Listed>) -> Self {
+        let order = family(&listed);
+        let mut slots: Vec<Option<Listed>> = listed.into_iter().map(Some).collect();
+        let listed: Vec<Listed> = order.iter().filter_map(|&i| slots[i].take()).collect();
+        // 番号ごとの、子の数と済みの数。
+        let mut families: HashMap<&str, (u32, u32)> = HashMap::new();
+        for issue in &listed {
+            if let Some(parent) = issue.parent.as_deref()
+                && parent != issue.key
+            {
+                let count = families.entry(parent).or_default();
+                count.0 += 1;
+                if issue.status == Status::Done {
+                    count.1 += 1;
+                }
+            }
+        }
+        let families: HashMap<String, (u32, u32)> = families
+            .into_iter()
+            .map(|(key, count)| (key.to_owned(), count))
+            .collect();
         // 番号ごとの、結んでくるほかの課題。
         let mut incoming: HashMap<&str, HashSet<&str>> = HashMap::new();
         for issue in &listed {
@@ -317,6 +490,12 @@ impl Board {
                     peer: kind,
                 });
             }
+            let (children, children_done) = families.get(&issue.key).copied().unwrap_or_default();
+            let counterpart = issue.counterpart.map(|pair| Counterpart {
+                // link にするのは web の URL だけ（結ぶ相手の写しと同じ）。
+                url: pair.url.filter(|url| web_url(url)),
+                ..pair
+            });
             issues.push(BoardIssue {
                 incoming: counts.get(&issue.key).copied().unwrap_or(0),
                 key: issue.key,
@@ -326,6 +505,10 @@ impl Board {
                 raised: issue.raised,
                 expected_wait: issue.expected_wait,
                 links,
+                counterpart,
+                parent: issue.parent,
+                children,
+                children_done,
             });
         }
         Self {
@@ -369,7 +552,20 @@ mod tests {
             raised: None,
             expected_wait: None,
             links,
+            counterpart: None,
+            parent: None,
         }
+    }
+
+    fn child(key: &str, parent: &str) -> Listed {
+        Listed {
+            parent: Some(parent.to_owned()),
+            ..issue(key, vec![])
+        }
+    }
+
+    fn keys(board: &Board) -> Vec<&str> {
+        board.issues.iter().map(|i| i.key.as_str()).collect()
     }
 
     #[test]
@@ -526,8 +722,17 @@ mod tests {
         let board = Board::build(0, vec![raised, issue("local-1", vec![])]);
         let json = serde_json::to_value(&board).unwrap();
         let plain = json["issues"][1].as_object().unwrap();
-        assert!(!plain.contains_key("raised"));
-        assert!(!plain.contains_key("expectedWait"));
+        // 対・親・子の欄も、無ければ書かない（対の欄を持たない local-issues の答えも、今どおり読める）。
+        for field in [
+            "raised",
+            "expectedWait",
+            "counterpart",
+            "parent",
+            "children",
+            "childrenDone",
+        ] {
+            assert!(!plain.contains_key(field), "{field}");
+        }
         assert_eq!(json["issues"][1]["links"], serde_json::json!([]));
         assert_eq!(json["issues"][0]["status"], "in_progress");
         assert_eq!(
@@ -574,5 +779,134 @@ mod tests {
         assert_eq!(peer.url, None);
         // 題と状態は、字として出す。
         assert_eq!(peer.title.as_deref(), Some("見本の外の課題"));
+    }
+
+    #[test]
+    fn 子は親の直後に寄せ_上げた子は頭のまま_親の無い子と輪は一覧の所() {
+        let mut raised = child("local-9", "local-3");
+        raised.raised = Some(Raised {
+            at: 2_000,
+            by: "ceo".to_owned(),
+            words: "見本の言葉".to_owned(),
+            reason: None,
+        });
+        let listed = vec![
+            raised,
+            issue("local-1", vec![]),
+            child("local-2", "local-3"),
+            issue("local-3", vec![]),
+            child("local-4", "local-2"),
+            child("local-5", "local-3"),
+            // 親が一覧に無い子。
+            child("local-6", "local-99"),
+            // 親の輪（local-issues は断るが、読みで落とさない）。
+            child("local-7", "local-8"),
+            child("local-8", "local-7"),
+        ];
+        let board = Board::build(0, listed);
+        assert_eq!(
+            keys(&board),
+            [
+                "local-9", "local-1", "local-3", "local-2", "local-4", "local-5", "local-6",
+                "local-7", "local-8"
+            ]
+        );
+        // 子の数は、上げた子と済みの子も数える。孫は数えない。
+        let counts: Vec<(&str, u32, u32)> = board
+            .issues
+            .iter()
+            .filter(|i| i.children > 0)
+            .map(|i| (i.key.as_str(), i.children, i.children_done))
+            .collect();
+        assert_eq!(
+            counts,
+            [
+                ("local-3", 3, 0),
+                ("local-2", 1, 0),
+                ("local-7", 1, 0),
+                ("local-8", 1, 0)
+            ]
+        );
+        // 字下げ: 上げた子は頭なので下げない。親が出ていなければ下げない。
+        let all = board.depths(|_| true);
+        assert_eq!(all, [0, 0, 0, 1, 2, 1, 0, 0, 1]);
+        let without_three = board.depths(|i| i.key != "local-3");
+        assert_eq!(without_three, [0, 0, 0, 0, 1, 0, 0, 0, 1]);
+    }
+
+    #[test]
+    fn 済みの子を数え_親が済んで開いた子と_子がみな済んだ対を見分ける() {
+        let pair = Listed {
+            counterpart: Some(Counterpart {
+                key: "EXAMPLE-1".to_owned(),
+                tool: Some("jira".to_owned()),
+                url: Some("https://example.atlassian.net/browse/EXAMPLE-1".to_owned()),
+                state: Some("In Progress".to_owned()),
+                copied_at: Some(3_000),
+                lost_at: None,
+            }),
+            ..issue("local-1", vec![])
+        };
+        let mut done = child("local-2", "local-1");
+        done.status = Status::Done;
+        let mut finished = issue("local-3", vec![]);
+        finished.status = Status::Done;
+        let board = Board::build(0, vec![pair, done, finished, child("local-4", "local-3")]);
+        let pair = &board.issues[0];
+        assert_eq!((pair.children, pair.children_done), (1, 1));
+        assert!(pair.children_finished());
+        assert!(!pair.lost());
+        // 親が済んでも、子は閉じない（開いたままの子を見分ける）。
+        let open = &board.issues[3];
+        assert_eq!(open.key, "local-4");
+        assert!(board.left_open(open));
+        assert!(!board.left_open(&board.issues[1]));
+        assert_eq!(
+            board.parent_of(open).map(|p| p.key.as_str()),
+            Some("local-3")
+        );
+        let kids: Vec<&str> = board.children_of(pair).map(|i| i.key.as_str()).collect();
+        assert_eq!(kids, ["local-2"]);
+        // 対の課題が済めば、外の課題を替える時は過ぎている。
+        let mut closed = pair.clone();
+        closed.status = Status::Done;
+        assert!(!closed.children_finished());
+
+        let json = serde_json::to_value(&board).unwrap();
+        assert_eq!(
+            json["issues"][0]["counterpart"],
+            serde_json::json!({
+                "key": "EXAMPLE-1", "tool": "jira", "url": "https://example.atlassian.net/browse/EXAMPLE-1",
+                "state": "In Progress", "copiedAt": 3000,
+            })
+        );
+        assert_eq!(json["issues"][0]["children"], 1);
+        assert_eq!(json["issues"][0]["childrenDone"], 1);
+        assert_eq!(json["issues"][1]["parent"], "local-1");
+        let back: Board = serde_json::from_value(json).unwrap();
+        assert_eq!(back, board);
+    }
+
+    #[test]
+    fn 対の_url_も_web_の物だけを_link_にし_読めない印を持つ() {
+        let pair = Listed {
+            counterpart: Some(Counterpart {
+                key: "example/repo#1".to_owned(),
+                tool: Some("github".to_owned()),
+                url: Some("javascript:alert(1)".to_owned()),
+                state: Some("open".to_owned()),
+                copied_at: Some(3_000),
+                lost_at: Some(4_000),
+            }),
+            ..issue("local-1", vec![])
+        };
+        let board = Board::build(0, vec![pair]);
+        let issue = &board.issues[0];
+        let counterpart = issue.counterpart.as_ref().unwrap();
+        assert_eq!(counterpart.url, None);
+        assert_eq!(counterpart.state.as_deref(), Some("open"));
+        assert!(issue.lost());
+        // 子が無ければ、外の課題を替える時とは言わない。
+        assert!(!issue.children_finished());
     }
 }

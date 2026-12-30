@@ -48,6 +48,7 @@ pub const WORDS: &[(&str, &str, &str)] = &[
     ("filter-raised", "上げた", "Raised"),
     ("filter-waiting", "待ち", "Waiting"),
     ("filter-outside", "外の課題", "Linked outside"),
+    ("filter-paired", "対", "Paired"),
     // 課題の読み
     (
         "chart-loading",
@@ -114,6 +115,55 @@ pub const WORDS: &[(&str, &str, &str)] = &[
         "結んでくる課題 { $count }",
         "Linked from { $count } issues",
     ),
+    (
+        "detail-pair",
+        "対の外の課題（正本）",
+        "Outside issue (the source)",
+    ),
+    (
+        "detail-pair-state",
+        "外の状態: { $state }",
+        "State outside: { $state }",
+    ),
+    (
+        "detail-pair-copied",
+        "{ $length }前に写した",
+        "Copied { $length } ago",
+    ),
+    (
+        "detail-pair-lost",
+        "外の課題を読めない",
+        "Cannot read the outside issue",
+    ),
+    (
+        "detail-pair-source",
+        "対の状態は外の課題から（ここでは替えない）",
+        "The state comes from the outside issue (not changed here)",
+    ),
+    ("detail-parent", "親", "Parent"),
+    (
+        "detail-parent-done",
+        "親は済み。この課題は開いたまま",
+        "The parent is done. This issue is still open",
+    ),
+    (
+        "detail-children",
+        "子 { $count } つのうち { $done } つ済み",
+        "{ $done } of { $count } children done",
+    ),
+    (
+        "detail-children-done",
+        "子はみな済み。外の課題を替える時",
+        "All children are done. Time to update the outside issue",
+    ),
+    // 長さ（写した時刻から今まで。先回りの板と同じ字）
+    ("order-minutes", "{ $minutes } 分", "{ $minutes } min"),
+    ("order-hours", "{ $hours } 時間", "{ $hours } h"),
+    (
+        "order-hours-minutes",
+        "{ $hours } 時間 { $minutes } 分",
+        "{ $hours } h { $minutes } min",
+    ),
     ("detail-close", "選びを外す", "Clear selection"),
     (
         "read-only",
@@ -167,6 +217,16 @@ pub const WORDS: &[(&str, &str, &str)] = &[
         "weave-legend-waiting",
         "ゆっくり明滅する糸 = 待ち",
         "Slowly glowing threads = waiting",
+    ),
+    (
+        "weave-legend-child",
+        "字下げした名 = 子の課題",
+        "Indented names = child issues",
+    ),
+    (
+        "legend-warn",
+        "橙の縁 = 外の課題を読めない対・親が済んで開いた子",
+        "Orange edges = outside issue unreadable, or parent done and child open",
     ),
     // 並べる字の区切り
     ("list-separator", "・", ", "),
@@ -254,6 +314,23 @@ fn fill(pattern: &str, args: &[(&str, &str)]) -> String {
         out = out.replace(&format!("{{ ${name} }}"), value);
     }
     out
+}
+
+/// 長さの字（`20 分`・`2 時間`・`1 時間 30 分`。egui の画面の先回りの板と同じ）。
+pub fn length(lang: Lang, minutes: u32) -> String {
+    let (hours, rest) = (minutes / 60, minutes % 60);
+    let (h, m) = (hours.to_string(), rest.to_string());
+    if hours == 0 {
+        t_with(lang, "order-minutes", &[("minutes", &minutes.to_string())])
+    } else if rest == 0 {
+        t_with(lang, "order-hours", &[("hours", &h)])
+    } else {
+        t_with(
+            lang,
+            "order-hours-minutes",
+            &[("hours", &h), ("minutes", &m)],
+        )
+    }
 }
 
 /// server が書いた訳。
@@ -350,6 +427,17 @@ mod tests {
             "local-issues に聞けません（503 が返りました）。少し待ってから読み直してください"
         );
         assert!(text(Lang::En, &nested).starts_with("Cannot ask local-issues (returned 503)"));
+        assert_eq!(length(Lang::Ja, 30), "30 分");
+        assert_eq!(length(Lang::Ja, 180), "3 時間");
+        assert_eq!(length(Lang::En, 90), "1 h 30 min");
+        assert_eq!(
+            t_with(
+                Lang::Ja,
+                "detail-children",
+                &[("count", "2"), ("done", "1")]
+            ),
+            "子 2 つのうち 1 つ済み"
+        );
         let listed = Text::new("upstream-next-page").with("detail", ["a", "b"]);
         assert_eq!(text(Lang::Ja, &listed), "続きを断られました（a・b）");
         assert_eq!(text(Lang::En, &listed), "refused the next page (a, b)");
