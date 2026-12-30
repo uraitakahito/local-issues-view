@@ -36,6 +36,9 @@ pub const RELATED: Color32 = Color32::from_rgb(77, 160, 240);
 pub const PART_OF: Color32 = Color32::from_rgb(196, 206, 240);
 pub const BLOCKED_BY: Color32 = Color32::from_rgb(235, 150, 64);
 
+/// 星図の、親から子への線。
+pub const FAMILY: Color32 = Color32::from_rgb(150, 214, 140);
+
 /// ローカルでない相手の色（Jira・GitHub の写し・t- の課題・ほかの外の課題）。
 pub const JIRA: Color32 = Color32::from_rgb(76, 141, 255);
 pub const GITHUB: Color32 = Color32::from_rgb(176, 140, 255);

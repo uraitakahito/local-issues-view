@@ -13,7 +13,7 @@ pub mod gpu;
 pub mod layout;
 
 use egui::Color32;
-use local_issues_view_core::board::{LinkKind, Peer, PeerKind, Status};
+use local_issues_view_core::board::{Counterpart, LinkKind, Peer, PeerKind, Status};
 
 use crate::i18n::t;
 use crate::theme;
@@ -70,10 +70,17 @@ impl PeerLook {
 
     /// 相手の種類と、外の課題の写しの道具（`jira`・`github`）から決める。
     pub fn of(peer: &Peer) -> Self {
-        match (peer.kind, peer.tool.as_deref()) {
-            (PeerKind::Task, _) => Self::Task,
-            (_, Some("jira")) => Self::Jira,
-            (_, Some("github")) => Self::GitHub,
+        match peer.kind {
+            PeerKind::Task => Self::Task,
+            _ => Self::tool(peer.tool.as_deref()),
+        }
+    }
+
+    /// 外の課題の写しの道具から決める（対の外の課題も使う）。
+    pub fn tool(tool: Option<&str>) -> Self {
+        match tool {
+            Some("jira") => Self::Jira,
+            Some("github") => Self::GitHub,
             _ => Self::External,
         }
     }
@@ -94,5 +101,15 @@ impl PeerLook {
             Self::Task => t("peer-task"),
             Self::External => t("peer-external"),
         }
+    }
+}
+
+/// 対の札の字（`Jira EXAMPLE-1`・`GitHub example/repo#1`）。色だけに頼らず、道具の名を字で出す。知らない道具は写しの
+/// 道具の字のまま、写しが無ければ Key だけ。
+pub fn pair_tag(pair: &Counterpart) -> String {
+    match (PeerLook::tool(pair.tool.as_deref()), pair.tool.as_deref()) {
+        (look @ (PeerLook::Jira | PeerLook::GitHub), _) => format!("{} {}", look.name(), pair.key),
+        (_, Some(tool)) => format!("{tool} {}", pair.key),
+        (_, None) => pair.key.clone(),
     }
 }

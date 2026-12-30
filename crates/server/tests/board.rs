@@ -351,6 +351,140 @@ async fn 知らない待ちの種類は_課題を落とさず_other_にする() 
     );
 }
 
+/// 対と子: local-1 は Jira の対（子は local-2 と済みの local-4）、local-2 の子が local-3、local-5 は読めない GitHub の対、
+/// local-6 は写しのまだ無い対。一覧は番号の順なので、子を親の直後に寄せると local-1・local-2・local-3・local-4 の順。
+fn pairs(_: Option<String>) -> Value {
+    let mut one = issue(1, vec![]);
+    one["counterpart"] = json!("EXAMPLE-1");
+    one["counterpartRef"] = json!({
+        "key": "EXAMPLE-1", "tool": "jira", "url": "https://example.atlassian.net/browse/EXAMPLE-1",
+        "title": "見本の課題 1", "state": "In Progress", "copiedAt": "2026-12-02T00:00:00Z",
+    });
+    let mut four = issue(4, vec![]);
+    four["parent"] = json!("local-1");
+    four["status"] = json!("done");
+    let mut two = issue(2, vec![]);
+    two["parent"] = json!("local-1");
+    let mut three = issue(3, vec![]);
+    three["parent"] = json!("local-2");
+    let mut five = issue(5, vec![]);
+    five["counterpart"] = json!("example/repo#1");
+    five["counterpartRef"] = json!({
+        "key": "example/repo#1", "tool": "github", "url": "https://github.com/example/repo/issues/1",
+        "title": "見本の課題 5", "state": "open", "copiedAt": "2026-12-02T00:00:00Z",
+    });
+    five["counterpartLostAt"] = json!("2026-12-03T00:00:00Z");
+    let mut six = issue(6, vec![]);
+    six["counterpart"] = json!("EXAMPLE-2");
+    // 一覧の並びは番号の順（local-4 は local-3 より先に来る）。
+    page(vec![one, two, four, three, five, six], None)
+}
+
+#[tokio::test]
+async fn 対と親と子の数を返し_子は親の直後に寄せる() {
+    let fake = Fake::start(issues_route(pairs)).await;
+    let board: Board = read(&app_on(&fake.url()), PATH).await;
+    let keys: Vec<&str> = board.issues.iter().map(|i| i.key.as_str()).collect();
+    assert_eq!(
+        keys,
+        [
+            "local-1", "local-2", "local-3", "local-4", "local-5", "local-6"
+        ]
+    );
+    let one = &board.issues[0];
+    let pair = one.counterpart.as_ref().unwrap();
+    assert_eq!(
+        (
+            pair.key.as_str(),
+            pair.tool.as_deref(),
+            pair.url.as_deref(),
+            pair.state.as_deref(),
+            pair.copied_at,
+            pair.lost_at,
+        ),
+        (
+            "EXAMPLE-1",
+            Some("jira"),
+            Some("https://example.atlassian.net/browse/EXAMPLE-1"),
+            Some("In Progress"),
+            Some(1_796_169_600_000),
+            None
+        )
+    );
+    assert_eq!(
+        (one.children, one.children_done, one.parent.as_deref()),
+        (2, 1, None)
+    );
+    assert_eq!(board.issues[1].parent.as_deref(), Some("local-1"));
+    assert_eq!(board.issues[1].children, 1);
+    assert_eq!(board.issues[2].parent.as_deref(), Some("local-2"));
+    let five = &board.issues[4];
+    assert!(five.lost());
+    assert_eq!(
+        five.counterpart.as_ref().and_then(|p| p.lost_at),
+        Some(1_796_256_000_000)
+    );
+    // 写しのまだ無い対は、Key だけ。
+    let six = board.issues[5].counterpart.as_ref().unwrap();
+    assert_eq!(
+        (six.key.as_str(), six.tool.as_ref(), six.url.as_ref()),
+        ("EXAMPLE-2", None, None)
+    );
+    // 対の外の課題は、結ぶ相手（peers）には入れない。
+    assert!(board.peers.is_empty());
+}
+
+#[tokio::test]
+async fn 対と親の欄の無い答え_前の版の_local_issues_は_欄ごと無いまま読む() {
+    let (status, _, body, _fake) = board_on(issues_route(two_pages)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let board: Value = serde_json::from_str(&body).unwrap();
+    for issue in board["issues"].as_array().unwrap() {
+        let issue = issue.as_object().unwrap();
+        for field in ["counterpart", "parent", "children", "childrenDone"] {
+            assert!(!issue.contains_key(field), "{field}: {issue:?}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn 対と親の欄が読めなければ_読めない答えとする() {
+    let copy = json!({
+        "key": "EXAMPLE-1", "tool": "jira", "url": "https://example.atlassian.net/browse/EXAMPLE-1",
+        "title": "見本", "state": "To Do", "copiedAt": "2026-12-02T00:00:00Z",
+    });
+    let mut no_url = copy.clone();
+    no_url.as_object_mut().unwrap().remove("url");
+    let mut no_time = copy.clone();
+    no_time.as_object_mut().unwrap().remove("copiedAt");
+    for fields in [
+        vec![("parent", json!("EXAMPLE-1"))],
+        vec![("parent", json!("local-x"))],
+        vec![("counterpart", json!(""))],
+        vec![
+            ("counterpart", json!("EXAMPLE-1")),
+            ("counterpartRef", no_url),
+        ],
+        vec![
+            ("counterpart", json!("EXAMPLE-1")),
+            ("counterpartRef", no_time),
+        ],
+    ] {
+        let routes = Router::new().route(
+            "/issues",
+            route(move || {
+                let mut one = issue(1, vec![]);
+                for (field, value) in &fields {
+                    one[*field] = value.clone();
+                }
+                async move { json(StatusCode::OK, &page(vec![one], None).to_string()) }
+            }),
+        );
+        let (status, headers, body, _fake) = board_on(routes).await;
+        assert_failed(status, &headers, &body, Text::new("upstream-unreadable"));
+    }
+}
+
 #[tokio::test]
 async fn 課題が無ければ_空の板() {
     let (status, _, body, _fake) = board_on(issues_route(|_| page(vec![], None))).await;

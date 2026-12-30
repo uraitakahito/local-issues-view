@@ -3,10 +3,10 @@
 use egui::{
     Color32, FontId, Pos2, Rect, Role, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo, pos2, vec2,
 };
-use local_issues_view_core::board::{Board, LinkKind, Status};
+use local_issues_view_core::board::{Board, BoardIssue, LinkKind, Status};
 
 use super::layout::{Layout, place, short};
-use super::{PeerLook, link_color, link_name, status_color, status_name};
+use super::{PeerLook, link_color, link_name, pair_tag, status_color, status_name};
 use crate::i18n::{t, t_with};
 use crate::query::Query;
 use crate::theme;
@@ -28,6 +28,19 @@ pub enum Pick {
 /// 課題の名札の字（番号と、短くした題）。
 pub fn name_tag(key: &str, title: &str) -> String {
     format!("{key} {}", short(title, TITLE))
+}
+
+/// 星図の課題の名札の字。対の課題は、番号の横に対の札（`local-12 Jira EXAMPLE-1 題`）。
+pub fn issue_tag(issue: &BoardIssue) -> String {
+    match &issue.counterpart {
+        Some(pair) => format!(
+            "{} {} {}",
+            issue.key,
+            pair_tag(pair),
+            short(&issue.title, TITLE)
+        ),
+        None => name_tag(&issue.key, &issue.title),
+    }
 }
 
 /// 星図を、`ui` の残りの枠いっぱいに描く。押した物を返す。
@@ -120,7 +133,7 @@ pub fn show(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
 
     for spot in &layout.issues {
         let issue = &board.issues[spot.index];
-        let tag = name_tag(&issue.key, &issue.title);
+        let tag = issue_tag(issue);
         let chosen = selected == Some(issue.key.as_str());
         let ink = if issue.status == Status::Done {
             theme::MUTE
@@ -248,6 +261,8 @@ pub fn legend(ui: &mut Ui) {
             swatch(ui, link_color(kind), mark);
             ui.label(link_name(kind));
         }
+        swatch(ui, theme::FAMILY, Mark::Line);
+        ui.label(t("legend-parent"));
         ui.separator();
         ui.label(t("legend-chord"));
         ui.label(t("legend-raised"));

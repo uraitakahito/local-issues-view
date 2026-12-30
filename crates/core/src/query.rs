@@ -2,7 +2,7 @@
 //!
 //! - `issue`: 選んだ課題の番号（`local-12`）。`local-<数>` の形でなければ、無いのと同じ。
 //! - `done`: `1` なら、済みの課題も出す。
-//! - `only`: 絞り（`raised`・`waiting`・`outside`。無ければ、すべて）。[`Only`]。
+//! - `only`: 絞り（`raised`・`waiting`・`outside`・`paired`。無ければ、すべて）。[`Only`]。
 //!
 //! ほかの引数と、知らない値は読まず、URL を組み直す時に落とす。
 use crate::board::{Board, BoardIssue, PeerKind, Status};
@@ -27,11 +27,19 @@ pub enum Only {
     Waiting,
     /// ローカルでない相手（外の課題か t- の課題）に結んでいる課題。
     Outside,
+    /// 対の課題（Jira・GitHub の共有の課題と対の課題）。
+    Paired,
 }
 
 impl Only {
     /// 並べる順。
-    pub const ALL: [Self; 4] = [Self::All, Self::Raised, Self::Waiting, Self::Outside];
+    pub const ALL: [Self; 5] = [
+        Self::All,
+        Self::Raised,
+        Self::Waiting,
+        Self::Outside,
+        Self::Paired,
+    ];
 
     /// URL の値（すべては、引数ごと無い）。
     pub fn id(self) -> Option<&'static str> {
@@ -40,6 +48,7 @@ impl Only {
             Self::Raised => Some("raised"),
             Self::Waiting => Some("waiting"),
             Self::Outside => Some("outside"),
+            Self::Paired => Some("paired"),
         }
     }
 
@@ -50,6 +59,7 @@ impl Only {
             Self::Raised => issue.raised.is_some(),
             Self::Waiting => issue.status == Status::Waiting || issue.expected_wait.is_some(),
             Self::Outside => issue.links.iter().any(|link| link.peer != PeerKind::Local),
+            Self::Paired => issue.counterpart.is_some(),
         }
     }
 }
@@ -156,7 +166,7 @@ mod tests {
 
     #[test]
     fn 選んだ課題が隠れていれば_済みと絞りを替えて見えるようにする() {
-        use crate::board::{BoardLink, LinkKind};
+        use crate::board::{BoardLink, Counterpart, LinkKind};
         let issue = |n: u32, status: Status, external: bool| BoardIssue {
             key: format!("local-{n}"),
             title: String::new(),
@@ -173,10 +183,27 @@ mod tests {
                 .into_iter()
                 .collect(),
             incoming: 0,
+            counterpart: None,
+            parent: None,
+            children: 0,
+            children_done: 0,
         };
+        let mut paired = issue(3, Status::Todo, false);
+        paired.counterpart = Some(Counterpart {
+            key: "EXAMPLE-2".into(),
+            tool: None,
+            url: None,
+            state: None,
+            copied_at: None,
+            lost_at: None,
+        });
         let board = Board {
             as_of: 1,
-            issues: vec![issue(1, Status::Done, true), issue(2, Status::Todo, false)],
+            issues: vec![
+                issue(1, Status::Done, true),
+                issue(2, Status::Todo, false),
+                paired,
+            ],
             peers: Vec::new(),
         };
         let mut query = Query::parse("issue=local-1&only=raised");
@@ -193,5 +220,20 @@ mod tests {
         let mut query = Query::parse("issue=local-2&only=outside");
         assert!(query.reveal(&board));
         assert_eq!(query.only, Only::All);
+        // 対の絞り: 対の課題だけを出し、対でない課題を選べば絞りを外す。
+        let paired = Query::parse("only=paired");
+        assert_eq!(paired.only, Only::Paired);
+        let shown: Vec<&str> = board
+            .issues
+            .iter()
+            .filter(|issue| paired.shows(issue))
+            .map(|issue| issue.key.as_str())
+            .collect();
+        assert_eq!(shown, ["local-3"]);
+        let mut query = Query::parse("issue=local-3&only=paired");
+        assert!(!query.reveal(&board));
+        let mut query = Query::parse("issue=local-2&only=paired");
+        assert!(query.reveal(&board));
+        assert_eq!(query.url("/"), "/?issue=local-2");
     }
 }

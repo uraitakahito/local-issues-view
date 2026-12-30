@@ -38,6 +38,32 @@ local-issues の課題の一覧（`ListIssues`）を、1 ページ 100 で、次
       "expectedWait": {"kind": "deploy", "minutes": 10},
       "links": [{"target": "example/repo#1", "kind": "blocked_by", "peer": "external"}],
       "incoming": 1
+    },
+    {
+      "key": "local-13",
+      "title": "見本の課題 M",
+      "status": "in_progress",
+      "createdAt": 1797591600000,
+      "links": [],
+      "incoming": 0,
+      "counterpart": {
+        "key": "EXAMPLE-4",
+        "tool": "jira",
+        "url": "https://example.atlassian.net/browse/EXAMPLE-4",
+        "state": "In Progress",
+        "copiedAt": 1798281300000
+      },
+      "children": 2,
+      "childrenDone": 1
+    },
+    {
+      "key": "local-14",
+      "title": "見本の課題 N",
+      "status": "done",
+      "createdAt": 1797678000000,
+      "links": [],
+      "incoming": 0,
+      "parent": "local-13"
     }
   ],
   "peers": [
@@ -56,12 +82,15 @@ local-issues の課題の一覧（`ListIssues`）を、1 ページ 100 で、次
 ```
 
 - 時刻（`asOf`・`createdAt`・`raised.at`）は、みな UNIX のミリ秒。`asOf` は、server が読み終えた時刻。
-- `issues` の並びは、local-issues の一覧のまま（上げた印 `raised` のある課題を、上げた時刻の新しい順に頭へ。その後に残りを番号の順）。server も画面も並べ替えない。
+- `issues` の並びは、local-issues の一覧の並び（上げた印 `raised` のある課題を、上げた時刻の新しい順に頭へ。その後に残りを番号の順）で、子の課題（`parent` の在る課題）だけを親の直後に寄せる（兄弟は一覧の並びのまま。子の子は、その子の直後）。上げた子は、頭の所のまま。親が一覧に無い子と、親の輪（local-issues は断る）に入った課題は、一覧の所のまま。画面は並べ替えない。
 - `status` は `todo`・`in_progress`・`waiting`・`done`。`raised`（`at`・`by`・`words`、在れば `reason`）と `expectedWait`（`kind` は `build` か `deploy`。local-issues が知らない字を返せば `other`（画面は「待ち」とだけ出す）。`minutes` は分）は、無ければ欄ごと無い。
 - `links` は、その課題から相手への結び（local-issues の並びのまま。相手の Key の順）。`kind` は `related`・`part_of`・`blocked_by`。`peer` は相手の種類で、Key の形で決める: `local`（`local-<数>`）・`task`（`t-` と、小文字の英数字 4 つ）・`external`（ほかのみな。Jira の `ABC-12`・GitHub の `owner/repo#12` など）。
 - `incoming` は、ほかのローカルの課題のうち、その課題に結んでいる物の数（1 つの課題からの結びは、種類が違っても 1 つに数える。自分への結びは数えない）。
-- `peers` は、ローカルでない相手（`task` と `external`）を、初めて出た順（課題の並び、その中の結びの並び）に 1 度ずつ並べた物。`from` は、その相手に結んでいるローカルの課題の番号（課題の並びの順に 1 度ずつ）。外の課題の写し（`tool`・`url`・`title`・`state`）は、どれかの課題の結びに local-issues の写しが在れば、初めの物を使う。無ければ、4 つとも欄ごと無い。
-- local-issues の答えが読めない（番号が `local-<数>` の形でない・状態や結びの種類が上の字でない・時刻が入らないか 0・待つ分が 1〜1440 の外・上げた人や言葉が空・写しの道具や URL が空）時は、誤りの答え（訳 `upstream-unreadable`）。途中までの課題は返さない（`incoming` と `peers` が、みなを読まないと決まらないため）。
+- `counterpart` は、対の外の課題（Jira・GitHub の共有の課題。正本）。`key` は外の課題の Key、`tool`・`url`・`state`・`copiedAt` は local-issues が持つ写し（道具・URL・外の状態の字・写した時刻）で、写しが無ければ 4 つとも欄ごと無い（`url` は、`http://`・`https://` で始まらなければ欄ごと無い）。`lostAt` は、外の課題を読めないと書かれた時刻（読めれば欄ごと無い）。対の課題の題と状態は、local-issues が外の課題から写した物。対でなければ、`counterpart` は欄ごと無い。
+- `parent` は親の課題の番号（無ければ欄ごと無い）。`children`・`childrenDone` は、その課題を親に持つ一覧の課題の数と、そのうち済みの数（孫は数えない。0 なら欄ごと無い）。親が済んでも、子は閉じない。
+- 対・親の欄は、local-issues 0.3.0 から。前の版の local-issues の答えには無いので、`counterpart`・`parent`・`children`・`childrenDone` は欄ごと無く、並びは一覧のまま（今の画面もそのまま描く）。
+- `peers` は、ローカルでない相手（`task` と `external`）を、初めて出た順（課題の並び、その中の結びの並び）に 1 度ずつ並べた物（対の外の課題は、結びでないので入れない）。`from` は、その相手に結んでいるローカルの課題の番号（課題の並びの順に 1 度ずつ）。外の課題の写し（`tool`・`url`・`title`・`state`）は、どれかの課題の結びに local-issues の写しが在れば、初めの物を使う。無ければ、4 つとも欄ごと無い。
+- local-issues の答えが読めない（番号が `local-<数>` の形でない・状態や結びの種類が上の字でない・時刻が入らないか 0・待つ分が 1〜1440 の外・上げた人や言葉が空・写しの道具や URL が空・親の番号が `local-<数>` の形でない・対の Key が空・対の写しの写した時刻や読めない印の時刻が入らないか 0）時は、誤りの答え（訳 `upstream-unreadable`）。途中までの課題は返さない（`incoming`・`peers`・子の数と並びが、みなを読まないと決まらないため）。
 
 ### 誤り
 

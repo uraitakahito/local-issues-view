@@ -1,8 +1,9 @@
 // local-issues の代わり（ブラウザの試験と、公開する写しを撮る時だけが使う。作り物の data）。答えは、定義（model/local-issues/）の
 // restJson1 の形で、local-issues-view が読む操作だけに答える（ほかのパスは 404、GET でなければ 405）:
 //   GET /healthz                              ok
-//   GET /issues?maxResults=&nextToken=        local-issues の ListIssues: 作り物の課題 12 個（local-1〜local-12）。
+//   GET /issues?maxResults=&nextToken=        local-issues の ListIssues: 作り物の課題 16 個（local-1〜local-16）。
 //                                             並びは本物と同じ（上げた印のある課題を上げた時刻の新しい順に頭へ、その後に番号の順）。
+//                                             対と子（FAMILY）も持つ（local-issues 0.3.0 の形）。
 //                                             ページは maxResults（1〜100。既定 50）ごと。読めない引数は 400
 // 本物と同じく、Host が 127.0.0.1・localhost（port は問わない）でない要求は 403 で断る。
 // 時刻は、起きた時刻から決める（上げた時刻は、起きた時刻の何時間か前）。
@@ -27,7 +28,22 @@ const github = (n) => ({
 const link = (target, kind, copy) => (copy ? { target, kind, ref: copy } : { target, kind });
 
 /**
- * 作り物の課題（番号・状態・上げた時刻（何時間前。無ければ null）・待ち・結び）。題は「見本の課題 A」〜「L」。
+ * 対と子（番号ごとに足す欄）。
+ * - local-13: Jira の対（EXAMPLE-4）。子は local-14（済み）と local-15。
+ * - local-16: GitHub の対（example/repo#3）で、外の課題を読めない。子は済みの local-10 だけ（子はみな済み）。
+ * - local-8: 済みの local-5 の子（親が済んで開いた子）。
+ */
+const FAMILY = {
+  8: { parent: 'local-5' },
+  10: { parent: 'local-16' },
+  13: { counterpart: 'EXAMPLE-4', counterpartRef: { ...jira(4), state: 'In Progress' } },
+  14: { parent: 'local-13' },
+  15: { parent: 'local-13' },
+  16: { counterpart: 'example/repo#3', counterpartRef: github(3), counterpartLostAt: iso(STARTED - 2 * HOUR) },
+};
+
+/**
+ * 作り物の課題（番号・状態・上げた時刻（何時間前。無ければ null）・待ち・結び）。題は「見本の課題 A」〜「P」。
  * 結びは、相手の Key の順に並べる（本物と同じ）。
  */
 const ISSUES = [
@@ -43,8 +59,12 @@ const ISSUES = [
   [10, 'done', null, null, [link('local-9', 'related')]],
   [11, 'todo', null, null, [link('local-2', 'blocked_by'), link('local-7', 'related')]],
   [12, 'todo', null, null, [link('EXAMPLE-1', 'related')]],
+  [13, 'in_progress', null, null, []],
+  [14, 'done', null, null, []],
+  [15, 'todo', null, null, []],
+  [16, 'todo', null, null, []],
 ].map(([n, status, hoursAgo, expectedWait, links]) => {
-  const created = STARTED - (13 - n) * 24 * HOUR;
+  const created = STARTED - (17 - n) * 24 * HOUR;
   const issue = {
     key: `local-${n}`, title: `見本の課題 ${String.fromCharCode(64 + n)}`, status,
     createdAt: iso(created), createdBy: 'example-actor', updatedAt: iso(created + HOUR), updatedBy: 'example-actor',
@@ -55,6 +75,7 @@ const ISSUES = [
     if (n === 2) issue.raised.reason = '見本の訳';
   }
   if (expectedWait) issue.expectedWait = expectedWait;
+  Object.assign(issue, FAMILY[n] ?? {});
   return issue;
 });
 

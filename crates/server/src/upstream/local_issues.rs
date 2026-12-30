@@ -4,9 +4,9 @@ use std::collections::HashSet;
 use aws_smithy_types::error::metadata::ProvideErrorMetadata;
 use local_issues_client::Client;
 use local_issues_client::operation::list_issues::ListIssuesOutput;
-use local_issues_client::types::{IssueSummary, Link};
+use local_issues_client::types::{ExternalRef, IssueSummary, Link};
 use local_issues_view_core::board::{
-    ExternalCopy, LinkKind, Listed, ListedLink, Raised, Status, Wait, WaitKind,
+    Counterpart, ExternalCopy, LinkKind, Listed, ListedLink, Raised, Status, Wait, WaitKind,
 };
 use local_issues_view_core::text::Text;
 use tokio::time::{Instant, timeout_at};
@@ -77,17 +77,30 @@ impl Upstream<Client> {
 
     /// 生成した client の型を、芯の型に写す。生成した client は、答えに無い要る欄を空の字・1970-01-01・0 で埋めるので
     /// （`serde_util.rs` の `*_correct_errors`）、番号の形・状態と結びの種類の字・時刻（0 も）・待つ分（1〜1440）・
-    /// 上げた人と言葉・写しの道具と URL を確かめ、合わなければ読めない答えとする。待ちの種類だけは、知らない字も受ける
-    /// （[`WaitKind::Other`]）。
+    /// 上げた人と言葉・写しの道具と URL・親の番号の形・対の Key を確かめ、合わなければ読めない答えとする。待ちの種類だけは、
+    /// 知らない字も受ける（[`WaitKind::Other`]）。対・親・読めない印の欄は、local-issues 0.3.0 から（前の版の答えには無く、
+    /// 無ければ欄ごと無いとして読む）。
     fn listed(&self, issue: IssueSummary) -> Result<Listed, Failure> {
         let bad = || Failure(self.unreadable(OPERATION));
-        let local = issue
-            .key
-            .strip_prefix("local-")
-            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
-        if !local {
+        if !local(&issue.key) {
             return Err(bad());
         }
+        let parent = match issue.parent {
+            Some(parent) if local(&parent) => Some(parent),
+            Some(_) => return Err(bad()),
+            None => None,
+        };
+        let counterpart = match issue.counterpart {
+            Some(key) => Some(
+                paired(
+                    filled(key).ok_or_else(bad)?,
+                    issue.counterpart_ref,
+                    issue.counterpart_lost_at,
+                )
+                .ok_or_else(bad)?,
+            ),
+            None => None,
+        };
         let raised = match issue.raised {
             Some(raise) => Some(Raised {
                 at: time(&raise.at).ok_or_else(bad)?,
@@ -120,8 +133,43 @@ impl Upstream<Client> {
             raised,
             expected_wait,
             links,
+            counterpart,
+            parent,
         })
     }
+}
+
+/// ローカルの課題の番号の形（`local-<数>`）か。
+fn local(key: &str) -> bool {
+    key.strip_prefix("local-")
+        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
+/// 対の外の課題（写しの道具か URL が空・写した時刻か読めない印の時刻が入らないか 0 なら `None`）。
+fn paired(
+    key: String,
+    copy: Option<ExternalRef>,
+    lost_at: Option<aws_smithy_types::DateTime>,
+) -> Option<Counterpart> {
+    let lost_at = match lost_at {
+        Some(at) => Some(time(&at)?),
+        None => None,
+    };
+    let mut pair = Counterpart {
+        key,
+        tool: None,
+        url: None,
+        state: None,
+        copied_at: None,
+        lost_at,
+    };
+    if let Some(copy) = copy {
+        pair.tool = Some(filled(copy.tool)?);
+        pair.url = Some(filled(copy.url)?);
+        pair.state = Some(copy.state);
+        pair.copied_at = Some(time(&copy.copied_at)?);
+    }
+    Some(pair)
 }
 
 /// 結び 1 つ（相手の Key が空・種類の字が違う・写しの道具か URL が空なら `None`）。

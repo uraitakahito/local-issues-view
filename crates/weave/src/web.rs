@@ -121,7 +121,9 @@ pub fn start() -> Result<(), JsValue> {
     let key = Closure::<dyn FnMut(KeyboardEvent)>::new({
         let shell = shell.clone();
         move |event: KeyboardEvent| {
-            if event.key() != "Enter" && event.key() != " " {
+            // 新しいタブで開く link（糸の名の中の対の札）は、ブラウザに任せる。
+            let pressed = event.key() == "Enter" || event.key() == " ";
+            if !pressed || closest(&event, NEW_TAB).is_some() {
                 return;
             }
             if let Some(key) =
@@ -180,6 +182,9 @@ pub fn start() -> Result<(), JsValue> {
     Ok(())
 }
 
+/// 新しいタブで開く link。
+const NEW_TAB: &str = "a[target=_blank]";
+
 /// `event` の的から近い、`selector` に合う要素。
 fn closest(event: &Event, selector: &str) -> Option<Element> {
     event
@@ -197,6 +202,10 @@ fn clicked(shell: &Shared, event: &MouseEvent) {
     let selecting = web_sys::window()
         .and_then(|window| window.get_selection().ok().flatten())
         .is_some_and(|selection| !selection.is_collapsed());
+    // 新しいタブで開く link（糸の名の中の対の札・外の課題）は、ブラウザに任せる（課題は選ばない）。
+    if closest(event, NEW_TAB).is_some() {
+        return;
+    }
     if let Some(pick) = closest(event, "[data-pick]") {
         // 新しいタブで開く押し方（Ctrl・Cmd・Shift・中の釦）は、ブラウザに任せる。
         let other_tab =

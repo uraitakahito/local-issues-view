@@ -272,6 +272,7 @@ impl App {
                         Only::Raised => t("filter-raised"),
                         Only::Waiting => t("filter-waiting"),
                         Only::Outside => t("filter-outside"),
+                        Only::Paired => t("filter-paired"),
                     };
                     if ui
                         .add(Button::selectable(query.only == only, name))

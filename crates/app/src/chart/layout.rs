@@ -6,7 +6,7 @@
 //! - ローカルでない相手（外の課題と t- の課題）は、外の楕円（[`OUTER`]）の上に、`peers` の並びで置く。出すのは、出す課題の
 //!   どれかが結んでいる相手だけ。
 //! - 結びは、2 次のベジェの線。ローカルでない相手へは、上に持ち上げた弧（[`arc_control`]）、ローカルの課題どうしは、内の
-//!   楕円の中を通る弦（[`chord_control`]）。
+//!   楕円の中を通る弦（[`chord_control`]）。親から子へも、弦と同じ形の線（[`Tie::Parent`]。親と子の両方を出す時だけ）。
 use std::collections::HashMap;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
@@ -120,13 +120,22 @@ pub struct Spot {
     pub at: Pos2,
 }
 
+/// 線の種類。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tie {
+    /// 結び（種類つき）。
+    Link(LinkKind),
+    /// 親から子へ。
+    Parent,
+}
+
 /// 結びの線 1 本。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Edge {
-    /// 結んだ課題（`board.issues` の番号）。
+    /// 結んだ課題（`board.issues` の番号。親から子への線では、親）。
     pub from: usize,
-    pub kind: LinkKind,
-    /// ローカルの課題どうしの弦か。
+    pub kind: Tie,
+    /// ローカルの課題どうしの弦か（親から子への線も弦）。
     pub chord: bool,
     pub start: Pos2,
     pub control: Pos2,
@@ -201,13 +210,37 @@ impl Layout {
                 };
                 edges.push(Edge {
                     from: spot.index,
-                    kind: link.kind,
+                    kind: Tie::Link(link.kind),
                     chord,
                     start: spot.at,
                     control,
                     end,
                 });
             }
+        }
+        // 親から子へ（どちらも出している時だけ）。
+        let at_index: HashMap<&str, (usize, Pos2)> = issues
+            .iter()
+            .map(|spot| (board.issues[spot.index].key.as_str(), (spot.index, spot.at)))
+            .collect();
+        for spot in &issues {
+            let issue = &board.issues[spot.index];
+            let Some(&(parent, start)) = issue
+                .parent
+                .as_deref()
+                .filter(|&parent| parent != issue.key)
+                .and_then(|parent| at_index.get(parent))
+            else {
+                continue;
+            };
+            edges.push(Edge {
+                from: parent,
+                kind: Tie::Parent,
+                chord: true,
+                start,
+                control: chord_control(start, spot.at, &floor),
+                end: spot.at,
+            });
         }
         Self {
             floor,
@@ -288,6 +321,10 @@ pub(crate) mod tests {
                 })
                 .collect(),
             incoming: 0,
+            counterpart: None,
+            parent: None,
+            children: 0,
+            children_done: 0,
         }
     }
 
@@ -383,8 +420,8 @@ pub(crate) mod tests {
         assert_eq!(
             kinds,
             [
-                (0, true, LinkKind::BlockedBy),
-                (0, false, LinkKind::Related)
+                (0, true, Tie::Link(LinkKind::BlockedBy)),
+                (0, false, Tie::Link(LinkKind::Related))
             ]
         );
         let shown = Layout::new(&board, &DONE, RECT);
@@ -418,6 +455,32 @@ pub(crate) mod tests {
         assert_eq!(raised.peers.len(), 1);
         assert_eq!(raised.edges.len(), 1);
         assert!(!raised.edges[0].chord);
+    }
+
+    #[test]
+    fn 親から子へは_どちらも出す時だけ弦の形の線を引く() {
+        let mut board = board();
+        // local-1 の親は local-2、済みの local-3 の親は local-1。
+        board.issues[1].parent = Some("local-2".into());
+        board.issues[2].parent = Some("local-1".into());
+        let parents = |layout: &Layout| -> Vec<(usize, bool)> {
+            layout
+                .edges
+                .iter()
+                .filter(|e| e.kind == Tie::Parent)
+                .map(|e| (e.from, e.chord))
+                .collect()
+        };
+        let hidden = Layout::new(&board, &Query::default(), RECT);
+        assert_eq!(parents(&hidden), [(0, true)]);
+        let edge = hidden.edges.iter().find(|e| e.kind == Tie::Parent).unwrap();
+        // 親（local-2）から子（local-1）へ。
+        assert_eq!(
+            (edge.start, edge.end),
+            (hidden.issues[0].at, hidden.issues[1].at)
+        );
+        let shown = Layout::new(&board, &DONE, RECT);
+        assert_eq!(parents(&shown), [(0, true), (1, true)]);
     }
 
     #[test]

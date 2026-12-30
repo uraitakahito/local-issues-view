@@ -5,7 +5,7 @@
 use egui::{Color32, Pos2, Rect, Vec2, vec2};
 use local_issues_view_core::board::{Board, LinkKind, Status};
 
-use super::layout::{EDGE, INNER, Layout, RINGS, bezier};
+use super::layout::{EDGE, INNER, Layout, RINGS, Tie, bezier};
 use super::{PeerLook, link_color, status_color};
 use crate::theme;
 
@@ -109,13 +109,19 @@ pub fn scene(layout: &Layout, board: &Board, selected: Option<&str>, rect: Rect)
         scene.line(from, to, 1.3, rgba(theme::FLOOR, 1.2));
     }
 
-    // 結び。
+    // 結びと、親から子への線。
     let is_selected = |index: usize| selected == Some(board.issues[index].key.as_str());
     for edge in &layout.edges {
-        let power = match edge.kind {
-            LinkKind::Related => 0.38,
-            LinkKind::PartOf => 0.55,
-            LinkKind::BlockedBy => 0.75,
+        let (color, power, dashed) = match edge.kind {
+            Tie::Link(kind) => {
+                let power = match kind {
+                    LinkKind::Related => 0.38,
+                    LinkKind::PartOf => 0.55,
+                    LinkKind::BlockedBy => 0.75,
+                };
+                (link_color(kind), power, kind == LinkKind::BlockedBy)
+            }
+            Tie::Parent => (theme::FAMILY, 0.5, false),
         };
         let (half, power) = if is_selected(edge.from) {
             (4.5, (power * 1.8_f32).min(1.0))
@@ -123,8 +129,7 @@ pub fn scene(layout: &Layout, board: &Board, selected: Option<&str>, rect: Rect)
             (3.0, power)
         };
         let points = bezier(edge.start, edge.control, edge.end, STEPS);
-        let dashed = edge.kind == LinkKind::BlockedBy;
-        scene.curve(&points, half, rgba(link_color(edge.kind), power), dashed);
+        scene.curve(&points, half, rgba(color, power), dashed);
     }
 
     // 上げた印: 白い光の環 2 重。選んだ課題: 青い輪。
@@ -196,5 +201,13 @@ mod tests {
         let picked = scene(&layout, &board, Some("local-2"), rect);
         assert_eq!(picked.iter().filter(|g| g.b[1] == RING).count(), 4 + 2 + 1);
         assert!(picked.iter().any(|g| g.b[1] == LINE && g.b[0] == 4.5));
+
+        // 親から子への線は、破線にしない（local-1 の親を local-2 にすると、線分が STEPS 本増える）。
+        let mut board = board;
+        board.issues[1].parent = Some("local-2".into());
+        let layout = Layout::new(&board, &crate::query::Query::default(), rect);
+        let glows = scene(&layout, &board, None, rect);
+        let lines = glows.iter().filter(|g| g.b[1] == LINE).count();
+        assert_eq!(lines, TICKS + STEPS / 2 + STEPS + STEPS);
     }
 }

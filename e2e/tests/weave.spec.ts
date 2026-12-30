@@ -1,5 +1,5 @@
 // 結びの織物（/weave。egui を使わない 2 つ目の wasm）を、本物の local-issues-view-server を相手に、local-issues の代わり
-// （stub.mjs の作り物の課題 12 個。済みは local-5 と local-10）を読ませて、本物のブラウザで開く。
+// （stub.mjs の作り物の課題 16 個。済みは local-5・local-10・local-14。対は local-13・local-16）を読ませて、本物のブラウザで開く。
 // 字は HTML なので、横の糸の名などは DOM の要素として引ける。糸と結び目は canvas（WebGL2）なので、画面が `document.body` に書く
 // `data-` の欄（crates/weave/src/web.rs の write）を見る。
 import { expect, test } from '@playwright/test';
@@ -62,13 +62,13 @@ test('糸の名を押すと選び、右の板に中身を出して URL に残す
   await expect(page.locator('#detail h2.key')).toHaveText('local-2');
   await expect(page.locator('#rows li[data-pick="local-2"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#done').check();
-  await expect(body(page)).toHaveAttribute('data-issues', '12');
+  await expect(body(page)).toHaveAttribute('data-issues', '16');
   await expect(page).toHaveURL(/\/weave\?issue=local-2&done=1$/);
   await page.locator('button[data-only="waiting"]').click();
   await expect(body(page)).toHaveAttribute('data-rows', 'local-2,local-3,local-6,local-9');
   // 戻るで、前の URL の状態に戻る。
   await page.goBack();
-  await expect(body(page)).toHaveAttribute('data-issues', '12');
+  await expect(body(page)).toHaveAttribute('data-issues', '16');
   expect(problems).toEqual([]);
 });
 
@@ -89,7 +89,7 @@ test('キーボードで糸の名を選ぶと、描き直した後も focus は�
   // 「済みも出す」の箱も、押した後に focus が残る。
   await page.locator('#done').focus();
   await page.keyboard.press(' ');
-  await expect(body(page)).toHaveAttribute('data-issues', '12');
+  await expect(body(page)).toHaveAttribute('data-issues', '16');
   await expect(page.locator('#done')).toBeFocused();
   expect(problems).toEqual([]);
 });
@@ -98,7 +98,7 @@ test('URL の引数はほかの見方と同じ: 済みの課題を選んで開�
   const problems = collectProblems(page);
   await openReady(page, '/weave?issue=local-5');
   await expect(body(page)).toHaveAttribute('data-issue', 'local-5');
-  await expect(body(page)).toHaveAttribute('data-issues', '12');
+  await expect(body(page)).toHaveAttribute('data-issues', '16');
   await expect(page).toHaveURL(/\/weave\?issue=local-5&done=1$/);
   expect(problems).toEqual([]);
 });
@@ -118,5 +118,41 @@ test('上の帯で見方を移っても、URL の引数をそのままにする�
   await expect(body(page)).toHaveAttribute('data-view', 'weave');
   await expect(body(page)).toHaveAttribute('data-issue', 'local-9');
   await expect(page.locator('#band a.view', { hasText: '結びの星図' })).toHaveAttribute('href', '/?issue=local-9&done=1');
+  expect(problems).toEqual([]);
+});
+
+test('対の課題は糸の名に正本の札（新しいタブで開く link）を出し、子の名は字下げし、右の板に子の数と知らせを出す', async ({ page }) => {
+  const problems = collectProblems(page);
+  await openReady(page, '/weave');
+  await expect(body(page)).toHaveAttribute('data-board', 'ready');
+  const pair = page.locator('#rows li[data-pick="local-13"] a.pair');
+  await expect(pair).toHaveText('Jira EXAMPLE-4');
+  await expect(pair).toHaveAttribute('href', 'https://example.atlassian.net/browse/EXAMPLE-4');
+  await expect(pair).toHaveAttribute('target', '_blank');
+  await expect(page.locator('#rows li[data-pick="local-16"] a.pair')).toHaveText('GitHub example/repo#3');
+  // 子（local-15）は親の直後で、字下げする。親が済みで隠れた子（local-8）は下げない。
+  await expect(body(page)).toHaveAttribute('data-rows', /,local-13,local-15,local-16$/);
+  await expect(page.locator('#rows li[data-pick="local-15"]')).toHaveAttribute('data-depth', '1');
+  await expect(page.locator('#rows li[data-pick="local-8"]')).not.toHaveAttribute('data-depth', /.*/);
+  // 読めない対と、親が済んで開いた子は、橙の印。
+  await expect(page.locator('#rows li[data-pick="local-16"]')).toHaveClass(/\bwarn\b/);
+  await expect(page.locator('#rows li[data-pick="local-8"]')).toHaveClass(/\bwarn\b/);
+
+  await page.locator('#rows li[data-pick="local-13"] .title').click();
+  await expect(body(page)).toHaveAttribute('data-issue', 'local-13');
+  await expect(page.locator('#detail')).toContainText('子 2 つのうち 1 つ済み');
+  await expect(page.locator('#detail')).toContainText('外の状態: In Progress');
+  await expect(page.locator('#detail')).toContainText('対の状態は外の課題から（ここでは替えない）');
+  await expect(page.locator('#detail .pair-box a.pair')).toHaveAttribute('target', '_blank');
+
+  await page.locator('#rows li[data-pick="local-16"] .title').click();
+  await expect(page.locator('#detail .pair-box.warn')).toContainText('外の課題を読めない');
+  await expect(page.locator('#detail')).toContainText('子はみな済み。外の課題を替える時');
+
+  await page.locator('#rows li[data-pick="local-8"] .title').click();
+  await expect(page.locator('#detail .parent-box.warn')).toContainText('親は済み。この課題は開いたまま');
+
+  await page.locator('button[data-only="paired"]').click();
+  await expect(body(page)).toHaveAttribute('data-rows', 'local-13,local-16');
   expect(problems).toEqual([]);
 });

@@ -414,3 +414,106 @@ fn 結びの織物の名を押すと_url_の引数をそのままに_別の_page
     );
     assert_eq!(harness.state().status().view, "order");
 }
+
+#[test]
+fn 対の課題は名札に対の札を出し_右の板に正本の_link_と外の状態と子の数を出す() {
+    let mut harness = common::family_at("/", "");
+    // 済みを隠す: local-1・local-2・local-4・local-7。
+    assert_eq!(harness.state().status().issues, "4");
+    harness.get_by_label("local-1 Jira EXAMPLE-1 見本の課題 A");
+    harness.get_by_label("local-4 GitHub example/repo#1 見本の課題 D");
+    harness.get_by_label("local-2 見本の課題 B");
+    harness.get_by_label("親から子");
+    harness
+        .get_by_label("local-1 Jira EXAMPLE-1 見本の課題 A")
+        .click();
+    harness.run();
+    assert_eq!(harness.state().status().issue, "local-1");
+    for text in [
+        "対の外の課題（正本）",
+        "外の状態: In Progress",
+        "30 分前に写した",
+        "対の状態は外の課題から（ここでは替えない）",
+        "子 2 つのうち 1 つ済み",
+        "local-3 見本の課題 C（済み）",
+    ] {
+        harness.get_by_label(text);
+    }
+    // 正本の link（新しいタブで開く）。
+    harness.get_by_role_and_label(Role::Link, "Jira EXAMPLE-1");
+    // 子がまだ開いているので、外の課題を替える時とは言わない。外の課題も読めている。
+    assert!(
+        harness
+            .query_by_label("子はみな済み。外の課題を替える時")
+            .is_none()
+    );
+    assert!(harness.query_by_label("外の課題を読めない").is_none());
+    // 子を押すと、その子に移り、親を出す。
+    harness
+        .get_by_label("local-2 見本の課題 B（未着手）")
+        .click();
+    harness.run();
+    assert_eq!(harness.state().status().issue, "local-2");
+    harness.get_by_label("親");
+    harness.get_by_label("local-1 見本の課題 A（進行中）");
+}
+
+#[test]
+fn 読めない対と_子がみな済んだ対と_親が済んで開いた子を_字で知らせる() {
+    let harness = common::family_at("/", "?issue=local-4");
+    for text in [
+        "外の課題を読めない",
+        "子 1 つのうち 1 つ済み",
+        "子はみな済み。外の課題を替える時",
+        "3 時間前に写した",
+    ] {
+        harness.get_by_label(text);
+    }
+    harness.get_by_role_and_label(Role::Link, "GitHub example/repo#1");
+
+    let harness = common::family_at("/", "?issue=local-7");
+    harness.get_by_label("local-6 見本の課題 F（済み）");
+    harness.get_by_label("親は済み。この課題は開いたまま");
+}
+
+#[test]
+fn 先回りの板は_子を親の直後に並べ_対の札と知らせを札に出す() {
+    let mut harness = common::family_at("/order", "");
+    assert_eq!(
+        harness.state().status().order,
+        "local-1,local-2,local-4,local-7"
+    );
+    for card in [
+        "1. local-1 見本の課題 A",
+        "2. local-2 見本の課題 B",
+        "3. local-4 見本の課題 D",
+        "4. local-7 見本の課題 G",
+    ] {
+        harness.get_by_role_and_label(Role::Button, card);
+    }
+    harness.get_by_label("外の課題を読めない");
+    harness.get_by_label("親は済み。この課題は開いたまま");
+    harness.get_by_label("字下げした札 = 子の課題");
+    // 対の札は正本の link。押しても、札の課題は選ばない（新しいタブで開く）。
+    harness
+        .get_by_role_and_label(Role::Link, "Jira EXAMPLE-1")
+        .click();
+    harness.run();
+    assert_eq!(harness.state().status().issue, "");
+    assert!(harness.state_mut().take_effects().is_empty());
+    harness.get_by_role_and_label(Role::Link, "GitHub example/repo#1");
+}
+
+#[test]
+fn 対の絞りは_対の課題だけを出し_url_に残す() {
+    let mut harness = common::family_at("/", "");
+    harness.get_by_role_and_label(Role::Button, "対").click();
+    harness.run();
+    assert_eq!(harness.state().status().issues, "2");
+    assert_eq!(
+        harness.state_mut().take_effects(),
+        [Effect::Push("/?only=paired".into())]
+    );
+    let harness = common::family_at("/order", "?only=paired");
+    assert_eq!(harness.state().status().order, "local-1,local-4");
+}

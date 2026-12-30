@@ -15,6 +15,7 @@ filter-all = All
 filter-raised = Raised
 filter-waiting = Waiting
 filter-outside = Linked outside
+filter-paired = Paired
 
 # The order board
 order-list = Start in this order
@@ -30,6 +31,7 @@ order-minutes = { $minutes } min
 order-hours = { $hours } h
 order-hours-minutes = { $hours } h { $minutes } min
 order-legend-bar = orange bar = expected wait if started now
+order-legend-child = indented cards = child issues
 
 # Reading the issues
 chart-loading = Loading the issues…
@@ -57,6 +59,8 @@ peer-external = Other external
 # Legend
 legend-chord = Inner chords = between local issues
 legend-raised = White rings = raised issues
+legend-parent = Parent to child
+legend-warn = Orange edges = outside issue unreadable, or parent done and child open
 
 # Raised
 raised-tag = Raised: { $key } ({ $why })
@@ -72,6 +76,15 @@ detail-links = { $count } links
 detail-no-links = No links
 detail-missing = { $key } (not in the list)
 detail-incoming = Linked from { $count } issues
+detail-pair = Outside issue (the source)
+detail-pair-state = State outside: { $state }
+detail-pair-copied = Copied { $length } ago
+detail-pair-lost = Cannot read the outside issue
+detail-pair-source = The state comes from the outside issue (not changed here)
+detail-parent = Parent
+detail-parent-done = The parent is done. This issue is still open
+detail-children = { $done } of { $count } children done
+detail-children-done = All children are done. Time to update the outside issue
 detail-close = Clear selection
 read-only = Read only. Raise, lower and link in local-issues
 
