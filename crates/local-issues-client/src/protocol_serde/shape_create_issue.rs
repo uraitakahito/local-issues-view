@@ -44,6 +44,22 @@ pub fn de_create_issue_http_error(
                 tmp
             })
         }
+        "CounterpartExists" => {
+            crate::operation::create_issue::CreateIssueError::CounterpartExists({
+                #[allow(unused_mut)]
+                let mut tmp = {
+                    #[allow(unused_mut)]
+                    let mut output =
+                        crate::types::error::builders::CounterpartExistsBuilder::default();
+                    output = crate::protocol_serde::shape_counterpart_exists::de_counterpart_exists_json_err(_response_body, output).map_err(crate::operation::create_issue::CreateIssueError::unhandled)?;
+                    let output = output.meta(generic);
+                    crate::serde_util::counterpart_exists_correct_errors(output)
+                        .build()
+                        .map_err(crate::operation::create_issue::CreateIssueError::unhandled)?
+                };
+                tmp
+            })
+        }
         "Forbidden" => crate::operation::create_issue::CreateIssueError::Forbidden({
             #[allow(unused_mut)]
             let mut tmp = {

@@ -105,6 +105,38 @@ where
                                     )?,
                                 );
                             }
+                            "counterpart" => {
+                                builder = builder.set_counterpart(
+                                    ::aws_smithy_json::deserialize::token::expect_string_or_null(
+                                        tokens.next(),
+                                    )?
+                                    .map(|s| s.to_unescaped().map(|u| u.into_owned()))
+                                    .transpose()?,
+                                );
+                            }
+                            "counterpartRef" => {
+                                builder = builder.set_counterpart_ref(
+                                    crate::protocol_serde::shape_external_ref::de_external_ref(
+                                        tokens,
+                                        _value,
+                                        depth + 1,
+                                    )?,
+                                );
+                            }
+                            "counterpartLostAt" => {
+                                builder = builder.set_counterpart_lost_at(
+                                    ::aws_smithy_json::deserialize::token::expect_timestamp_or_null(tokens.next(), ::aws_smithy_types::date_time::Format::DateTimeWithOffset)?
+                                );
+                            }
+                            "parent" => {
+                                builder = builder.set_parent(
+                                    ::aws_smithy_json::deserialize::token::expect_string_or_null(
+                                        tokens.next(),
+                                    )?
+                                    .map(|s| s.to_unescaped().map(|u| u.into_owned()))
+                                    .transpose()?,
+                                );
+                            }
                             "links" => {
                                 builder = builder.set_links(
                                     crate::protocol_serde::shape_links::de_links(

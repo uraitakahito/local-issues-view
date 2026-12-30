@@ -22,7 +22,7 @@ impl crate::operation::list_issues::builders::ListIssuesInputBuilder {
 }
 /// Fluent builder constructing a request to `ListIssues`.
 ///
-/// 課題の一覧（本文は無い）。 - 並び: 上げた印のある課題を、上げた時刻の新しい順に頭へ。その後に残りを作った順（番号の小さい順）。読む側は並べ替えない。 - 絞り: `status`（状態）・`linkedTo`（その相手に結んだ課題。外の課題から、結んだローカルの課題を引く）。 - `nextToken` は、同じ絞りの前の答えの物を渡す（読めなければ 400）。
+/// 課題の一覧（本文は無い）。 - 並び: 上げた印のある課題を、上げた時刻の新しい順に頭へ。その後に残りを作った順（番号の小さい順）。読む側は並べ替えない。 - 絞り: `status`（状態）・`linkedTo`（その相手に結んだ課題。外の課題から、結んだローカルの課題を引く）・ `parent`（その課題の子）・`counterpart`（その外の課題の対）・`hasCounterpart`（対か、対でないか）。いくつも送ると、みなに合う課題。 - `nextToken` は、同じ絞りの前の答えの物を渡す（読めなければ 400）。
 #[derive(::std::clone::Clone, ::std::fmt::Debug)]
 pub struct ListIssuesFluentBuilder {
     handle: ::std::sync::Arc<crate::client::Handle>,
@@ -147,6 +147,48 @@ impl ListIssuesFluentBuilder {
     /// 結ぶ相手の Key: 別のローカルの課題（`local-3`）・roster の課題（`t-abcd`）・Jira の課題（`ABC-12`）・ GitHub の Issue か PR（`owner/repo#12`。owner と repo は小文字に寄せて持つ）。形は server が読む（違えば 400）。
     pub fn get_linked_to(&self) -> &::std::option::Option<::std::string::String> {
         self.inner.get_linked_to()
+    }
+    /// 課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。
+    pub fn parent(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.inner = self.inner.parent(input.into());
+        self
+    }
+    /// 課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。
+    pub fn set_parent(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.inner = self.inner.set_parent(input);
+        self
+    }
+    /// 課題の番号（`local-12`）。受ける時は大文字・小文字を問わない。
+    pub fn get_parent(&self) -> &::std::option::Option<::std::string::String> {
+        self.inner.get_parent()
+    }
+    /// 外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。
+    pub fn counterpart(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.inner = self.inner.counterpart(input.into());
+        self
+    }
+    /// 外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。
+    pub fn set_counterpart(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.inner = self.inner.set_counterpart(input);
+        self
+    }
+    /// 外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`）。形は server が読む（違えば 400）。
+    pub fn get_counterpart(&self) -> &::std::option::Option<::std::string::String> {
+        self.inner.get_counterpart()
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn has_counterpart(mut self, input: bool) -> Self {
+        self.inner = self.inner.has_counterpart(input);
+        self
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn set_has_counterpart(mut self, input: ::std::option::Option<bool>) -> Self {
+        self.inner = self.inner.set_has_counterpart(input);
+        self
+    }
+    #[allow(missing_docs)] // documentation missing in model
+    pub fn get_has_counterpart(&self) -> &::std::option::Option<bool> {
+        self.inner.get_has_counterpart()
     }
     /// 1 ページの数（1〜100。既定 50）。
     pub fn max_results(mut self, input: i32) -> Self {

@@ -22,6 +22,14 @@ pub struct Issue {
     pub raised: ::std::option::Option<crate::types::Raise>,
     /// 待ちの長さと種類。無ければ欄ごと無い。
     pub expected_wait: ::std::option::Option<crate::types::ExpectedWait>,
+    /// 対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。
+    pub counterpart: ::std::option::Option<::std::string::String>,
+    /// 対の外の課題の写し（写しが在る時だけ）。
+    pub counterpart_ref: ::std::option::Option<crate::types::ExternalRef>,
+    /// 対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。
+    pub counterpart_lost_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+    /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+    pub parent: ::std::option::Option<::std::string::String>,
     /// 結び（相手の Key の順）。
     pub links: ::std::vec::Vec<crate::types::Link>,
     /// 本文。
@@ -69,6 +77,22 @@ impl Issue {
     pub fn expected_wait(&self) -> ::std::option::Option<&crate::types::ExpectedWait> {
         self.expected_wait.as_ref()
     }
+    /// 対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。
+    pub fn counterpart(&self) -> ::std::option::Option<&str> {
+        self.counterpart.as_deref()
+    }
+    /// 対の外の課題の写し（写しが在る時だけ）。
+    pub fn counterpart_ref(&self) -> ::std::option::Option<&crate::types::ExternalRef> {
+        self.counterpart_ref.as_ref()
+    }
+    /// 対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。
+    pub fn counterpart_lost_at(&self) -> ::std::option::Option<&::aws_smithy_types::DateTime> {
+        self.counterpart_lost_at.as_ref()
+    }
+    /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+    pub fn parent(&self) -> ::std::option::Option<&str> {
+        self.parent.as_deref()
+    }
     /// 結び（相手の Key の順）。
     pub fn links(&self) -> &[crate::types::Link] {
         use std::ops::Deref;
@@ -102,6 +126,10 @@ pub struct IssueBuilder {
     pub(crate) updated_by: ::std::option::Option<::std::string::String>,
     pub(crate) raised: ::std::option::Option<crate::types::Raise>,
     pub(crate) expected_wait: ::std::option::Option<crate::types::ExpectedWait>,
+    pub(crate) counterpart: ::std::option::Option<::std::string::String>,
+    pub(crate) counterpart_ref: ::std::option::Option<crate::types::ExternalRef>,
+    pub(crate) counterpart_lost_at: ::std::option::Option<::aws_smithy_types::DateTime>,
+    pub(crate) parent: ::std::option::Option<::std::string::String>,
     pub(crate) links: ::std::option::Option<::std::vec::Vec<crate::types::Link>>,
     pub(crate) body: ::std::option::Option<::std::string::String>,
 }
@@ -248,6 +276,68 @@ impl IssueBuilder {
     pub fn get_expected_wait(&self) -> &::std::option::Option<crate::types::ExpectedWait> {
         &self.expected_wait
     }
+    /// 対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。
+    pub fn counterpart(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.counterpart = ::std::option::Option::Some(input.into());
+        self
+    }
+    /// 対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。
+    pub fn set_counterpart(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.counterpart = input;
+        self
+    }
+    /// 対の外の課題の Key（Jira の `ABC-12` か GitHub の `owner/repo#12`。GitHub は小文字に寄せた形）。対でなければ欄ごと無い。
+    pub fn get_counterpart(&self) -> &::std::option::Option<::std::string::String> {
+        &self.counterpart
+    }
+    /// 対の外の課題の写し（写しが在る時だけ）。
+    pub fn counterpart_ref(mut self, input: crate::types::ExternalRef) -> Self {
+        self.counterpart_ref = ::std::option::Option::Some(input);
+        self
+    }
+    /// 対の外の課題の写し（写しが在る時だけ）。
+    pub fn set_counterpart_ref(
+        mut self,
+        input: ::std::option::Option<crate::types::ExternalRef>,
+    ) -> Self {
+        self.counterpart_ref = input;
+        self
+    }
+    /// 対の外の課題の写し（写しが在る時だけ）。
+    pub fn get_counterpart_ref(&self) -> &::std::option::Option<crate::types::ExternalRef> {
+        &self.counterpart_ref
+    }
+    /// 対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。
+    pub fn counterpart_lost_at(mut self, input: ::aws_smithy_types::DateTime) -> Self {
+        self.counterpart_lost_at = ::std::option::Option::Some(input);
+        self
+    }
+    /// 対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。
+    pub fn set_counterpart_lost_at(
+        mut self,
+        input: ::std::option::Option<::aws_smithy_types::DateTime>,
+    ) -> Self {
+        self.counterpart_lost_at = input;
+        self
+    }
+    /// 対の外の課題を roster が読めないと書いた時刻（読めない間の初めの時刻。読めれば欄ごと無くなる）。
+    pub fn get_counterpart_lost_at(&self) -> &::std::option::Option<::aws_smithy_types::DateTime> {
+        &self.counterpart_lost_at
+    }
+    /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+    pub fn parent(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.parent = ::std::option::Option::Some(input.into());
+        self
+    }
+    /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+    pub fn set_parent(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.parent = input;
+        self
+    }
+    /// 親の課題の番号（`local-12`）。無ければ欄ごと無い。
+    pub fn get_parent(&self) -> &::std::option::Option<::std::string::String> {
+        &self.parent
+    }
     /// Appends an item to `links`.
     ///
     /// To override the contents of this collection use [`set_links`](Self::set_links).
@@ -346,6 +436,10 @@ impl IssueBuilder {
             })?,
             raised: self.raised,
             expected_wait: self.expected_wait,
+            counterpart: self.counterpart,
+            counterpart_ref: self.counterpart_ref,
+            counterpart_lost_at: self.counterpart_lost_at,
+            parent: self.parent,
             links: self.links.ok_or_else(|| {
                 ::aws_smithy_types::error::operation::BuildError::missing_field(
                     "links",

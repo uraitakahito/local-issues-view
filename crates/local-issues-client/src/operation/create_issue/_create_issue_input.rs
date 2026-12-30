@@ -11,6 +11,10 @@ pub struct CreateIssueInput {
     pub status: ::std::option::Option<::std::string::String>,
     /// 待ちの長さと種類（先回りして片付けられる課題の、待つ物）。
     pub expected_wait: ::std::option::Option<crate::types::ExpectedWait>,
+    /// 対にする外の課題の Key。
+    pub counterpart: ::std::option::Option<::std::string::String>,
+    /// 親の課題。
+    pub parent: ::std::option::Option<::std::string::String>,
     /// 書いた人の名。
     pub actor: ::std::option::Option<::std::string::String>,
 }
@@ -30,6 +34,14 @@ impl CreateIssueInput {
     /// 待ちの長さと種類（先回りして片付けられる課題の、待つ物）。
     pub fn expected_wait(&self) -> ::std::option::Option<&crate::types::ExpectedWait> {
         self.expected_wait.as_ref()
+    }
+    /// 対にする外の課題の Key。
+    pub fn counterpart(&self) -> ::std::option::Option<&str> {
+        self.counterpart.as_deref()
+    }
+    /// 親の課題。
+    pub fn parent(&self) -> ::std::option::Option<&str> {
+        self.parent.as_deref()
     }
     /// 書いた人の名。
     pub fn actor(&self) -> ::std::option::Option<&str> {
@@ -53,6 +65,8 @@ pub struct CreateIssueInputBuilder {
     pub(crate) body: ::std::option::Option<::std::string::String>,
     pub(crate) status: ::std::option::Option<::std::string::String>,
     pub(crate) expected_wait: ::std::option::Option<crate::types::ExpectedWait>,
+    pub(crate) counterpart: ::std::option::Option<::std::string::String>,
+    pub(crate) parent: ::std::option::Option<::std::string::String>,
     pub(crate) actor: ::std::option::Option<::std::string::String>,
 }
 impl CreateIssueInputBuilder {
@@ -116,6 +130,34 @@ impl CreateIssueInputBuilder {
     pub fn get_expected_wait(&self) -> &::std::option::Option<crate::types::ExpectedWait> {
         &self.expected_wait
     }
+    /// 対にする外の課題の Key。
+    pub fn counterpart(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.counterpart = ::std::option::Option::Some(input.into());
+        self
+    }
+    /// 対にする外の課題の Key。
+    pub fn set_counterpart(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.counterpart = input;
+        self
+    }
+    /// 対にする外の課題の Key。
+    pub fn get_counterpart(&self) -> &::std::option::Option<::std::string::String> {
+        &self.counterpart
+    }
+    /// 親の課題。
+    pub fn parent(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
+        self.parent = ::std::option::Option::Some(input.into());
+        self
+    }
+    /// 親の課題。
+    pub fn set_parent(mut self, input: ::std::option::Option<::std::string::String>) -> Self {
+        self.parent = input;
+        self
+    }
+    /// 親の課題。
+    pub fn get_parent(&self) -> &::std::option::Option<::std::string::String> {
+        &self.parent
+    }
     /// 書いた人の名。
     /// This field is required.
     pub fn actor(mut self, input: impl ::std::convert::Into<::std::string::String>) -> Self {
@@ -143,6 +185,8 @@ impl CreateIssueInputBuilder {
             body: self.body,
             status: self.status,
             expected_wait: self.expected_wait,
+            counterpart: self.counterpart,
+            parent: self.parent,
             actor: self.actor,
         })
     }

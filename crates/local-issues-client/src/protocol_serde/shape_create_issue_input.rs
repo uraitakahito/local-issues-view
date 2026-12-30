@@ -9,17 +9,23 @@ pub fn ser_create_issue_input_input(
     if let Some(var_2) = &input.body {
         object.key("body").string(var_2.as_str());
     }
-    if let Some(var_3) = &input.expected_wait {
+    if let Some(var_3) = &input.counterpart {
+        object.key("counterpart").string(var_3.as_str());
+    }
+    if let Some(var_4) = &input.expected_wait {
         #[allow(unused_mut)]
-        let mut object_4 = object.key("expectedWait").start_object();
-        crate::protocol_serde::shape_expected_wait::ser_expected_wait(&mut object_4, var_3)?;
-        object_4.finish();
+        let mut object_5 = object.key("expectedWait").start_object();
+        crate::protocol_serde::shape_expected_wait::ser_expected_wait(&mut object_5, var_4)?;
+        object_5.finish();
     }
-    if let Some(var_5) = &input.status {
-        object.key("status").string(var_5.as_str());
+    if let Some(var_6) = &input.parent {
+        object.key("parent").string(var_6.as_str());
     }
-    if let Some(var_6) = &input.title {
-        object.key("title").string(var_6.as_str());
+    if let Some(var_7) = &input.status {
+        object.key("status").string(var_7.as_str());
+    }
+    if let Some(var_8) = &input.title {
+        object.key("title").string(var_8.as_str());
     }
     Ok(())
 }

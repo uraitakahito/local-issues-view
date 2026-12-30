@@ -12,17 +12,26 @@ pub fn ser_update_issue_input_input(
     if let Some(var_3) = &input.clear_expected_wait {
         object.key("clearExpectedWait").boolean(*var_3);
     }
-    if let Some(var_4) = &input.expected_wait {
+    if let Some(var_4) = &input.clear_parent {
+        object.key("clearParent").boolean(*var_4);
+    }
+    if let Some(var_5) = &input.expected_wait {
         #[allow(unused_mut)]
-        let mut object_5 = object.key("expectedWait").start_object();
-        crate::protocol_serde::shape_expected_wait::ser_expected_wait(&mut object_5, var_4)?;
-        object_5.finish();
+        let mut object_6 = object.key("expectedWait").start_object();
+        crate::protocol_serde::shape_expected_wait::ser_expected_wait(&mut object_6, var_5)?;
+        object_6.finish();
     }
-    if let Some(var_6) = &input.status {
-        object.key("status").string(var_6.as_str());
+    if let Some(var_7) = &input.note {
+        object.key("note").string(var_7.as_str());
     }
-    if let Some(var_7) = &input.title {
-        object.key("title").string(var_7.as_str());
+    if let Some(var_8) = &input.parent {
+        object.key("parent").string(var_8.as_str());
+    }
+    if let Some(var_9) = &input.status {
+        object.key("status").string(var_9.as_str());
+    }
+    if let Some(var_10) = &input.title {
+        object.key("title").string(var_10.as_str());
     }
     Ok(())
 }

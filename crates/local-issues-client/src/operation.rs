@@ -24,11 +24,17 @@ pub mod list_issues;
 /// Types for the `LowerIssue` operation.
 pub mod lower_issue;
 
+/// Types for the `PairIssue` operation.
+pub mod pair_issue;
+
 /// Types for the `PutExternalRef` operation.
 pub mod put_external_ref;
 
 /// Types for the `RaiseIssue` operation.
 pub mod raise_issue;
+
+/// Types for the `SyncCounterpart` operation.
+pub mod sync_counterpart;
 
 /// Types for the `UnlinkIssue` operation.
 pub mod unlink_issue;

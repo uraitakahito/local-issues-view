@@ -22,7 +22,7 @@ impl crate::operation::link_issue::builders::LinkIssueInputBuilder {
 }
 /// Fluent builder constructing a request to `LinkIssue`.
 ///
-/// 課題を相手に結ぶ（同じ相手・同じ種類の結びが在れば、そのまま返す）。相手がローカルの課題なら、在る課題だけ（自分は結べない）。
+/// 課題を相手に結ぶ（同じ相手・同じ種類の結びが在れば、そのまま返す）。相手がローカルの課題なら、在る課題だけ（自分は結べない）。 ローカルの課題どうしの `part_of` は 400（親（`parent`）を使う。前から在る結びはそのまま）。
 #[derive(::std::clone::Clone, ::std::fmt::Debug)]
 pub struct LinkIssueFluentBuilder {
     handle: ::std::sync::Arc<crate::client::Handle>,

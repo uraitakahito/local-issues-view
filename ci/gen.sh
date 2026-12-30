@@ -70,7 +70,7 @@ upstream_version() {
   echo "$v"
 }
 # 並びは「置く folder:file:digest」。
-PINS="local-issues:local-issues.smithy:3acff881ba8c7d62fb41a2fd0cd006760e60ce63f8297960525575df524c0932"
+PINS="local-issues:local-issues.smithy:9c94160bfca6c29cec2298e236fd462be820af6d1b3699c17cfd48ea58798cc2"
 LOCAL_ISSUES_TAG=v$(upstream_version LOCAL_ISSUES_VERSION)
 # 取る所（folder の名 → その repo の、tag の model/model/）。
 raw_for() {

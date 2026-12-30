@@ -9,7 +9,11 @@ pub use crate::types::error::_unavailable::Unavailable;
 
 pub use crate::types::error::_validation_exception::ValidationError;
 
+pub use crate::types::error::_counterpart_exists::CounterpartExists;
+
 pub use crate::types::error::_not_found::NotFound;
+
+mod _counterpart_exists;
 
 mod _forbidden;
 
