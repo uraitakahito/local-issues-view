@@ -131,7 +131,7 @@ impl Status {
     }
 }
 
-/// 上げた印（CEO が、先に始める物として指した）。
+/// 上げた印（HUMAN が、先に始める物として指した）。
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Raised {
@@ -139,7 +139,7 @@ pub struct Raised {
     pub at: i64,
     /// 上げた人。
     pub by: String,
-    /// CEO の言葉（そのまま）。
+    /// HUMAN の言葉（そのまま）。
     pub words: String,
     /// 訳。無ければ欄ごと無い。
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -1,6 +1,6 @@
 # はじめに
 
-local-issues-view は、CEO と AI だけが使うローカルの課題管理（local-issues）の課題と結びを見せる画面。データは local-issues の API から読むだけ。
+local-issues-view は、HUMAN と AI だけが使うローカルの課題管理（local-issues）の課題と結びを見せる画面。データは local-issues の API から読むだけ。
 
 見方は 3 つで、段ごとに順に足す（[画面](screen.md)）。今は案 2 の段で、画面は `/` の結びの星図（server の `/api/board` を読み、課題と結びを床の楕円の上に光る点と線で描く）と、`/order` の先回りの板（同じ `/api/board` を読み、先に始める順の札と、今からの待ちの見込みの帯を並べる）を出す。起こし方は [動かす](run.md)、版の出し方は [release を出す](release.md)、作り方は [開発](development.md) にある。
 

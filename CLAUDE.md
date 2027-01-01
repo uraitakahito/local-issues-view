@@ -1,6 +1,6 @@
 # local-issues-view
 
-CEO と AI だけが使うローカルの課題管理（local-issues）の課題と結びを見せる画面。データは local-issues の API から読むだけ（local-issues は別の Rust の server。Smithy の restJson1 で、読むのは GET だけ。手元では `http://127.0.0.1:8811`、container からは `http://local-issues.box:8080`）。課題は AI-121。作りは token-usage-view（four-keys-view から作った物）を雛形に写した。
+HUMAN と AI だけが使うローカルの課題管理（local-issues）の課題と結びを見せる画面。データは local-issues の API から読むだけ（local-issues は別の Rust の server。Smithy の restJson1 で、読むのは GET だけ。手元では `http://127.0.0.1:8811`、container からは `http://local-issues.box:8080`）。課題は AI-121。作りは token-usage-view（four-keys-view から作った物）を雛形に写した。
 
 ## 作り
 
