@@ -1,4 +1,4 @@
-// 着手順（/order）を、本物の local-issues-view-server を相手に、local-issues の代わり（stub.mjs の作り物の課題 16 個。
+// Start order（/order）を、本物の local-issues-view-server を相手に、local-issues の代わり（stub.mjs の作り物の課題 16 個。
 // 済みは local-5・local-10・local-14、待ちの長さが在るのは local-2・local-3・local-6・local-9、local-13 の子は local-14・
 // local-15）を読ませて、本物のブラウザで開く。
 // canvas は DOM を持たないので、画面が `document.body` に書く `data-` の欄（crates/app/src/web.rs の write）を見る。
@@ -33,7 +33,7 @@ test('札は /api/board の並びのまま（済みを隠す）で、待ちの�
   expect(problems).toEqual([]);
 });
 
-test('URL の引数は関係図と同じ: 済みも出し（done=1）、課題を選ぶ（issue=local-9）', async ({ page, request }) => {
+test('URL の引数は Issue links と同じ: 済みも出し（done=1）、課題を選ぶ（issue=local-9）', async ({ page, request }) => {
   const problems = collectProblems(page);
   const board = await (await request.get('/api/board')).json();
   await openReady(page, '/order?done=1&issue=local-9');

@@ -49,7 +49,7 @@ impl Drop for Dir {
 #[tokio::test]
 async fn 画面の_crate_の一覧を_text_で返す() {
     let dir = Dir::new("web");
-    // egui の画面と、課題の対応表（2 つ目の wasm）の一覧。
+    // egui の画面と、Issue link table（2 つ目の wasm）の一覧。
     for name in [
         "local-issues-view-web.third-party.txt",
         "local-issues-view-weave.third-party.txt",
@@ -160,7 +160,7 @@ async fn 入口の_html_が_画面の一覧を指す() {
         ),
         "{html}"
     );
-    // 課題の対応表の入口は、2 つ目の wasm の一覧を指す。
+    // Issue link table の入口は、2 つ目の wasm の一覧を指す。
     let (_, _, html) = send(&dir.app(), get("/weave")).await;
     assert!(
         html.contains(

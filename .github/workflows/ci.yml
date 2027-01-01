@@ -59,7 +59,7 @@ jobs:
       - run: cargo fmt --all --check
       # 塞ぐ呼び出し（clippy.toml の disallowed-methods）と、鍵を握ったままの await も、ここで落ちる。
       - run: cargo clippy --locked --all-targets -- -D warnings
-      # wasm の時だけ build する code（2 つの画面のブラウザの入口。egui の画面と課題の対応表）も、clippy で見る。
+      # wasm の時だけ build する code（2 つの画面のブラウザの入口。egui の画面と Issue link table）も、clippy で見る。
       - run: cargo clippy --locked --target wasm32-unknown-unknown -p local-issues-view-app -p local-issues-view-weave -- -D warnings
       # 画面（wasm）は build せず、代わりの物を埋め込んだ server で流す（build した画面では、job web が流す）。
       - run: cargo test --locked
@@ -198,7 +198,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.docs_only != 'true' }}
     # 動かす環境（Apple Container の動く Apple silicon）と同じ CPU の種類（arm64）で作る。
     runs-on: ubuntu-24.04-arm
-    # image の中で、2 つの画面（egui の画面と課題の対応表）の wasm の build と、それを埋め込む server の release の build（lto）を、cache 無しで初めから流す。
+    # image の中で、2 つの画面（egui の画面と Issue link table）の wasm の build と、それを埋め込む server の release の build（lto）を、cache 無しで初めから流す。
     # ほかの job より長くかかるので、時間切れは長めに取る（止まった build を、既定の 6 時間は待たない）。
     # image の取り直し（ci/pull-image.sh。8 分まで。ECR Public の後に予備からも取ると 16 分まで）が入っても切れない長さにする。
     timeout-minutes: 50

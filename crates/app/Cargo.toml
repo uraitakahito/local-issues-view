@@ -1,6 +1,6 @@
 # local-issues-view の画面（egui）。WebAssembly にして、server（crates/server）が配る。
-# 今あるのは、画面の状態と描く所（src/app.rs。上の帯に 3 つの見方の名）・関係図（src/chart/。並べる計算・描く所・
-# 光る点と線を GPU で描く所）・着手順（src/order.rs）・右の板（src/detail.rs）・server から読む物（src/remote.rs）・URL の引数（芯の query を使う）・
+# 今あるのは、画面の状態と描く所（src/app.rs。上の帯に 3 つの見方の名）・Issue links（src/chart/。並べる計算・描く所・
+# 光る点と線を GPU で描く所）・Start order（src/order.rs）・右の板（src/detail.rs）・server から読む物（src/remote.rs）・URL の引数（芯の query を使う）・
 # 色（src/theme.rs。暗い地だけ）・字の言葉（src/i18n.rs と locales/）。
 # ブラウザの入口（src/web.rs）は wasm の時だけ。
 # native でも build・test できる（試験は egui_kittest で、部品を名で引いて見る）。ブラウザに出すのは wasm の時だけ。

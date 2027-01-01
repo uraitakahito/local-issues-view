@@ -11,7 +11,7 @@ const STRIDE: u64 = 48;
 /// 初めに取る buffer の大きさ（物の数）。足りなければ 2 倍ずつ取り直す。
 const FIRST: u64 = 4096;
 
-/// eframe の描き手に、関係図の描き手を置く（起こす時に 1 度）。
+/// eframe の描き手に、Issue links の描き手を置く（起こす時に 1 度）。
 pub fn install(state: &egui_wgpu::RenderState) {
     let pipeline = pipeline(&state.device, state.target_format);
     state.renderer.write().callback_resources.insert(Held {
@@ -62,7 +62,7 @@ impl egui_wgpu::CallbackTrait for Frame {
         if held.buffer.is_none() || size > held.capacity {
             let capacity = size.next_power_of_two().max(FIRST * STRIDE);
             held.buffer = Some(device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some("関係図の光"),
+                label: Some("Issue links の光"),
                 size: capacity,
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
@@ -101,11 +101,11 @@ impl egui_wgpu::CallbackTrait for Frame {
 
 fn pipeline(device: &wgpu::Device, format: wgpu::TextureFormat) -> wgpu::RenderPipeline {
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("関係図"),
+        label: Some("Issue links"),
         source: wgpu::ShaderSource::Wgsl(include_str!("glow.wgsl").into()),
     });
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-        label: Some("関係図"),
+        label: Some("Issue links"),
         bind_group_layouts: &[],
         immediate_size: 0,
     });
@@ -124,7 +124,7 @@ fn pipeline(device: &wgpu::Device, format: wgpu::TextureFormat) -> wgpu::RenderP
         },
     };
     device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-        label: Some("関係図"),
+        label: Some("Issue links"),
         layout: Some(&layout),
         vertex: wgpu::VertexState {
             module: &module,

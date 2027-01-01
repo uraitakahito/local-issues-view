@@ -1,5 +1,5 @@
 //! 画面を配るパス: `/`（HTML。見方の `/order` も同じ物）・`/app.css`・`/boot.js`・`/favicon.svg`・`/screen.js`・`/screen_bg.wasm`、
-//! 課題の対応表の `/weave`（HTML）・`/weave.css`・`/weave-boot.js`・`/weave.js`・`/weave_bg.wasm`。
+//! Issue link table の `/weave`（HTML）・`/weave.css`・`/weave-boot.js`・`/weave.js`・`/weave_bg.wasm`。
 //! - どれも、決まった Content-Type・`Cache-Control: no-cache`・中身の写しの `ETag`（`If-None-Match` が合えば 304）。
 //! - `Accept-Encoding: gzip` の問いには gzip で返す。アクセス制御の層が断る答えは、そのまま。
 //! - `HEAD` の答えの header は、`GET` と同じ。
@@ -29,7 +29,7 @@ const ASSETS: [(&str, &str); 11] = [
     ("/favicon.svg", "image/svg+xml"),
     ("/screen.js", "text/javascript; charset=utf-8"),
     ("/screen_bg.wasm", "application/wasm"),
-    // 課題の対応表（2 つ目の wasm）。
+    // Issue link table（2 つ目の wasm）。
     ("/weave", "text/html; charset=utf-8"),
     ("/weave.css", "text/css; charset=utf-8"),
     ("/weave-boot.js", "text/javascript; charset=utf-8"),
@@ -40,7 +40,7 @@ const ASSETS: [(&str, &str); 11] = [
 /// 入口の HTML（CSP を付ける物）。
 const PAGES: [&str; 2] = ["/", "/weave"];
 
-/// 入口の HTML に付く CSP（課題の対応表は、`style` 属性を許さない狭い物）。
+/// 入口の HTML に付く CSP（Issue link table は、`style` 属性を許さない狭い物）。
 fn csp_of(path: &str) -> Option<&'static str> {
     match path {
         "/weave" => Some(local_issues_view::WEAVE_CSP),
@@ -154,7 +154,7 @@ async fn 配る道は_決まった_content_type_と_no_cache_と_etag_を付け_
 }
 
 #[tokio::test]
-async fn 着手順の_order_も入口と同じ_html_を配り_課題の対応表の_weave_は別の_html_を同じ_csp_で配る()
+async fn start_order_の_order_も入口と同じ_html_を配り_issue_link_table_の_weave_は別の_html_を同じ_csp_で配る()
  {
     let app = app();
     let (_, root_headers, root) = get(&app, "/").await;
@@ -187,7 +187,7 @@ async fn 着手順の_order_も入口と同じ_html_を配り_課題の対応表
     // CSP は wasm を組むことだけを許し、inline の script と style は許さない。
     assert!(local_issues_view::CSP.contains("'wasm-unsafe-eval'"));
     assert!(!local_issues_view::CSP.contains("'unsafe-eval'"));
-    // 課題の対応表は、style の属性も許さない（ほかは egui の画面と同じ）。
+    // Issue link table は、style の属性も許さない（ほかは egui の画面と同じ）。
     assert!(!local_issues_view::WEAVE_CSP.contains("'unsafe-inline'"));
     assert_eq!(
         local_issues_view::CSP.replace(" style-src-attr 'unsafe-inline';", ""),
@@ -317,7 +317,7 @@ async fn healthz_は_画面が_build_した物か代わりの物かを答え_配
             "ci/build-web.sh の後の build なのに、代わりの物が埋め込まれている"
         );
     }
-    // egui の画面と、課題の対応表（2 つ目の wasm。egui を持たないので小さい）。JavaScript の印は、起こす script が呼ぶ名。
+    // egui の画面と、Issue link table（2 つ目の wasm。egui を持たないので小さい）。JavaScript の印は、起こす script が呼ぶ名。
     for (js, wasm, export, at_least) in [
         ("/screen.js", "/screen_bg.wasm", "WebHandle", 100 * 1024),
         ("/weave.js", "/weave_bg.wasm", "start", 10 * 1024),

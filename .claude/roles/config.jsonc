@@ -2,7 +2,7 @@
 {
   // roster push が、push の前に流す確かめ（書き方は roster の docs-site の設定のページの「push の前の確かめ」）。
   // CI（ci.yml の test と docs.yml）の中で手元で速く流せる物。試験と、依存の弱点・license の検査は CI に任せる。
-  // clippy-wasm は、wasm の時だけ build する code（2 つの画面のブラウザの入口。egui の画面と課題の対応表）を見る
+  // clippy-wasm は、wasm の時だけ build する code（2 つの画面のブラウザの入口。egui の画面と Issue link table）を見る
   // （target が空の時は 1 分ほど、2 回目からは数秒）。
   // 画面の build（ci/build-web.sh。30 秒ほど）と試験は、CI に任せる。
   // gen-check は、取った定義（model/local-issues/）が ci/gen.sh の digest と合うか、定義から作り直した crate が

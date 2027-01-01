@@ -4,7 +4,7 @@
 
 ## 未公開
 
-- 見方の名を替えた: 結びの星図 → 関係図（`/`）・先回りの板 → 着手順（`/order`）・結びの織物 → 課題の対応表（`/weave`）。比喩の名を、何を見せる画面かが読める名にした。URL と URL の引数は替えていない。
+- 見方の名を替えた: 結びの星図 → Issue links（`/`）・先回りの板 → Start order（`/order`）・結びの織物 → Issue link table（`/weave`）。比喩の名を、何を見せる画面かが読める名にし、日本語の画面でも英語の画面と同じ字を出す（英語の前の名は Star chart of links・Order board・Weave of links）。URL と URL の引数は替えていない。
 - `docs/src/index.md` の見方の説明を、3 つの見方が在る今に合わせた（案 2 の段のままだった）。
 - 読む先: 0.4.0 と同じ。
 - 動かし方: 0.4.0 と同じ（image・container の名・口・設定）。

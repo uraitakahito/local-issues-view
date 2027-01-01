@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 外に出す binary（image の中のサーバー）の中の字に、あってはいけない形が無いかを見る。
-# binary は、2 つの画面の wasm と JavaScript（egui の画面の screen_bg.wasm・screen.js と、課題の対応表の weave_bg.wasm・weave.js。
+# binary は、2 つの画面の wasm と JavaScript（egui の画面の screen_bg.wasm・screen.js と、Issue link table の weave_bg.wasm・weave.js。
 # crates/server/build.rs）を埋め込んでいるので、それらの中の字も、この走査に入る。
 #   1. ci/strings-deny.txt の形（home の path・mail の形・秘密の鍵や token の頭）が無い。通してよい字は ci/strings-allow.txt
 #   2. gitleaks を、binary の中の字に掛ける

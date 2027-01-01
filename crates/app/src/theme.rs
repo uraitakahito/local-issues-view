@@ -16,7 +16,7 @@ pub const MUTE: Color32 = Color32::from_rgb(138, 148, 166);
 /// 押せる字。青は、押すと何かが起きる物だけに使う。
 pub const ACCENT: Color32 = Color32::from_rgb(86, 168, 255);
 
-/// 関係図の地（光る物を足し算で重ねるので、盤より暗くする）。
+/// Issue links の地（光る物を足し算で重ねるので、盤より暗くする）。
 pub const NIGHT: Color32 = Color32::from_rgb(5, 7, 13);
 /// 床の円と目盛り。
 pub const FLOOR: Color32 = Color32::from_rgb(31, 51, 92);
@@ -36,7 +36,7 @@ pub const RELATED: Color32 = Color32::from_rgb(77, 160, 240);
 pub const PART_OF: Color32 = Color32::from_rgb(196, 206, 240);
 pub const BLOCKED_BY: Color32 = Color32::from_rgb(235, 150, 64);
 
-/// 関係図の、親から子への線。
+/// Issue links の、親から子への線。
 pub const FAMILY: Color32 = Color32::from_rgb(150, 214, 140);
 
 /// ローカルでない相手の色（Jira・GitHub の写し・t- の課題・ほかの外の課題）。

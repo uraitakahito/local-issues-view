@@ -1,6 +1,6 @@
 //! 画面と一緒に browser へ配る物の許しの文を返すパス: `GET /licenses/<名>`。
 //!
-//! 画面（2 つの wasm。egui の画面と課題の対応表）には、第三者の crate（egui・wasm-bindgen など。font を含む）と Rust の std の code が入る。それらの許しの文は、
+//! 画面（2 つの wasm。egui の画面と Issue link table）には、第三者の crate（egui・wasm-bindgen など。font を含む）と Rust の std の code が入る。それらの許しの文は、
 //! image の build の段で作って `/licenses` に置いてある（`Containerfile`）。このパスは、その folder の file のうち、
 //! 下の [`FILES`] の名だけを読んで返す（ほかの名は 404。名から path を組み立てない）。file が無い時（手元の
 //! `cargo run` など、image の外）も 404。読むのは問いの来た時（binary に埋めない）。
@@ -36,7 +36,7 @@ const FILES: [File; 3] = [
         content_type: "text/plain; charset=utf-8",
         csp: None,
     },
-    // 課題の対応表（2 つ目の wasm。`crates/weave`）に入る crate の一覧。
+    // Issue link table（2 つ目の wasm。`crates/weave`）に入る crate の一覧。
     File {
         name: "local-issues-view-weave.third-party.txt",
         content_type: "text/plain; charset=utf-8",

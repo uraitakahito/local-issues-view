@@ -1,4 +1,4 @@
-// 関係図の光る物（crates/app/src/chart/glow.rs の Glow）を、1 つの四角（三角の帯の 4 隅）ずつ描く。
+// Issue links の光る物（crates/app/src/chart/glow.rs の Glow）を、1 つの四角（三角の帯の 4 隅）ずつ描く。
 // 色は足し算で重ねる（gpu.rs の blend）。WebGL2 で動く物だけを使う（storage・compute を使わない。bind group も無い）。
 //
 // 1 つの物の値（instance ごと）:

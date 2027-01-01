@@ -1,4 +1,4 @@
-//! local-issues-view の芯: server と画面（egui の `crates/app` と、課題の対応表の `crates/weave`）が使う物。
+//! local-issues-view の芯: server と画面（egui の `crates/app` と、Issue link table の `crates/weave`）が使う物。
 //!
 //! ここには、native でも WebAssembly でも build できる物だけを置く（HTTP・時計・file には触れない。今の時刻は、呼ぶ側が渡す）。
 //!

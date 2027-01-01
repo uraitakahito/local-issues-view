@@ -28,7 +28,7 @@ pub fn show(ui: &mut Ui, board: &Board, selected: Option<&str>) -> Option<Pick> 
 }
 
 fn issue_detail(ui: &mut Ui, board: &Board, issue: &BoardIssue, pick: &mut Option<Pick>) {
-    // 番号と題を分けて出す（関係図の名札と同じ名にしない）。
+    // 番号と題を分けて出す（Issue links の名札と同じ名にしない）。
     ui.label(
         RichText::new(&issue.key)
             .strong()
@@ -226,7 +226,7 @@ fn peer_line(ui: &mut Ui, board: &Board, target: &str) {
         let color = peer.map_or(theme::EXTERNAL, |peer| PeerLook::of(peer).color());
         match peer.and_then(|peer| peer.url.as_deref()) {
             Some(url) => {
-                // 外の課題は、新しいタブで開く（関係図を開いたままにする）。
+                // 外の課題は、新しいタブで開く（Issue links を開いたままにする）。
                 ui.add(
                     Hyperlink::from_label_and_url(RichText::new(target).color(color), url)
                         .open_in_new_tab(true),
@@ -280,7 +280,7 @@ fn summary(ui: &mut Ui, board: &Board, pick: &mut Option<Pick>) {
     } else {
         ui.label(t_with("summary-raised", [("count", raised.len().into())]));
         for issue in raised {
-            // 関係図の名札と同じ名にしない（名で引く試験とブラウザの読み上げが、1 つに決まるように）。上げた言葉を添える。
+            // Issue links の名札と同じ名にしない（名で引く試験とブラウザの読み上げが、1 つに決まるように）。上げた言葉を添える。
             let why = issue.raised.as_ref().map_or("", |raised| {
                 raised.reason.as_deref().unwrap_or(&raised.words)
             });

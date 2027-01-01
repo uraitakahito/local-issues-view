@@ -44,7 +44,7 @@ struct Shell {
 
 type Shared = Rc<RefCell<Shell>>;
 
-/// 課題の対応表を起こす。
+/// Issue link table を起こす。
 #[wasm_bindgen]
 pub fn start() -> Result<(), JsValue> {
     let window = web_sys::window().ok_or("no window")?;

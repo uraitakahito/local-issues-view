@@ -1,7 +1,7 @@
 //! local-issues-view の server: local-issues の課題と結びを見せる画面を配る所。
 //!
 //! 今あるのは: 設定（[`config`]）・アクセス制御の層（`guard.rs`。断る答えの形は `errors.rs`）・`/healthz`・画面を配るパス
-//! （`/` と見方の `/order`、課題の対応表の `/weave`、その script・style・wasm・tab の印。`web.rs`）・画面と一緒に配る物の許しの文（`/licenses/<名>`。`licenses.rs`）・
+//! （`/` と見方の `/order`、Issue link table の `/weave`、その script・style・wasm・tab の印。`web.rs`）・画面と一緒に配る物の許しの文（`/licenses/<名>`。`licenses.rs`）・
 //! 画面が読むパス（`/api/board`。`board.rs`。local-issues の課題の一覧を読んで、芯の計算で画面の形にして返す。呼ぶ所は
 //! `upstream.rs`）。
 //! data は持たない（読んだ答えも控えない）。鍵も token も持たない。
@@ -36,8 +36,8 @@ pub use crate::licenses::{DEFAULT_DIR as DEFAULT_LICENSES_DIR, HTML_CSP as LICEN
 /// 見えない要素などの位置を `style` 属性に書くため（断ると console に CSP の違反が出る）。
 pub const CSP: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
-/// 課題の対応表（`/weave`）の入口の HTML の `Content-Security-Policy`。[`CSP`] から `style-src-attr 'unsafe-inline'` を除いた物
-/// （課題の対応表は egui を使わず、位置と色を CSSOM で書くので、`style` 属性の許しが要らない）。
+/// Issue link table（`/weave`）の入口の HTML の `Content-Security-Policy`。[`CSP`] から `style-src-attr 'unsafe-inline'` を除いた物
+/// （Issue link table は egui を使わず、位置と色を CSSOM で書くので、`style` 属性の許しが要らない）。
 pub const WEAVE_CSP: &str = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 /// 1 つの問い合わせにかけてよい長さ。過ぎれば 503 `Unavailable` で返す（呼ぶ先を待つのは、[`upstream::TIMEOUT`] の 4 秒まで）。

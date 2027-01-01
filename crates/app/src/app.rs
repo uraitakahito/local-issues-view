@@ -2,8 +2,8 @@
 //!
 //! HTTP・URL・ブラウザには触れない。頼みたいことは [`Effect`] で出し、外（ブラウザの入口 `web.rs` か、試験）が行う。
 //! 課題と結びは `GET /api/board` から読み、60 秒ごとに読み直す（読み直している間と、読み直せなかった時も、前の答えを出す）。
-//! 見方は、開いた URL の path で決める（[`View`]。`/` は関係図、`/order` は着手順）。URL の引数は、どの見方も同じ。
-//! 課題の対応表（`/weave`）は別の wasm の page なので、上の帯の名を押すと、page ごと移る（[`Effect::Open`]）。
+//! 見方は、開いた URL の path で決める（[`View`]。`/` は Issue links、`/order` は Start order）。URL の引数は、どの見方も同じ。
+//! Issue link table（`/weave`）は別の wasm の page なので、上の帯の名を押すと、page ごと移る（[`Effect::Open`]）。
 use egui::{Button, CentralPanel, Frame, Panel, RichText, Stroke, Ui};
 use local_issues_view_core::board::{Board, BoardIssue};
 use local_issues_view_core::{NAME, VERSION};
@@ -19,23 +19,23 @@ use crate::theme;
 
 /// 読み直す間（秒）。
 pub const REFRESH: f64 = 60.0;
-/// 課題の対応表の path（別の wasm の page。`crates/weave`）。
+/// Issue link table の path（別の wasm の page。`crates/weave`）。
 const WEAVE: &str = "/weave";
 /// 右の板の幅（点）。
 const DETAIL: f32 = 240.0;
 
-/// この画面が描く見方（URL の path）。課題の対応表（`/weave`）は別の page（[`WEAVE`]）。
+/// この画面が描く見方（URL の path）。Issue link table（`/weave`）は別の page（[`WEAVE`]）。
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum View {
-    /// 関係図（`/`）。
+    /// Issue links（`/`）。
     #[default]
     Chart,
-    /// 着手順（`/order`）。
+    /// Start order（`/order`）。
     Order,
 }
 
 impl View {
-    /// URL の path（`location.pathname`）から決める。知らない path は、関係図。
+    /// URL の path（`location.pathname`）から決める。知らない path は、Issue links。
     fn of(path: &str) -> Self {
         match path {
             "/order" => Self::Order,
@@ -69,7 +69,7 @@ pub enum Effect {
     /// 今の URL をこの path と引数に替え、履歴は積まない（画面が自ら直した時。開いた・戻る・進むの後に、選んだ課題が
     /// 見えるように済みや絞りを替えた）。
     Replace(String),
-    /// この tab で、別の page（path と引数）を開く（課題の対応表。別の wasm なので、この画面の中では移れない）。
+    /// この tab で、別の page（path と引数）を開く（Issue link table。別の wasm なので、この画面の中では移れない）。
     Open(String),
 }
 
@@ -84,13 +84,13 @@ pub struct Status {
     pub view: &'static str,
     /// `/api/board` の読み（`loading`・`ready`・`failed`）。
     pub board: &'static str,
-    /// 関係図に出している課題の数（読めるまでは空）。
+    /// Issue links に出している課題の数（読めるまでは空）。
     pub issues: String,
     /// そのうち、上げた印のある課題の数（読めるまでは空）。
     pub raised: String,
     /// 選んだ課題の番号（無ければ空）。
     pub issue: String,
-    /// 着手順の札の並び（課題の番号を `,` でつなぐ。着手順でない時と、読めるまでは空）。
+    /// Start order の札の並び（課題の番号を `,` でつなぐ。Start order でない時と、読めるまでは空）。
     pub order: String,
     /// そのうち、待ちの帯を出す課題の番号（`,` でつなぐ。並びは札と同じ）。
     pub bars: String,
@@ -227,8 +227,8 @@ impl App {
     }
 
     /// 描く: 上の帯（製品の名と版と 3 つの見方の名・済みも出す・絞り）、下の凡例、右の板、真ん中に今の見方。
-    /// 名を押すと、URL の引数をそのままに見方を移る。関係図（`/`）と着手順（`/order`）は、この画面の中で移り、
-    /// 履歴に積む。課題の対応表（`/weave`）は別の page なので、page ごと開く（[`Effect::Open`]）。
+    /// 名を押すと、URL の引数をそのままに見方を移る。Issue links（`/`）と Start order（`/order`）は、この画面の中で移り、
+    /// 履歴に積む。Issue link table（`/weave`）は別の page なので、page ごと開く（[`Effect::Open`]）。
     pub fn ui(&mut self, ui: &mut Ui) {
         i18n::set(self.lang);
         let wait = self.tick(ui.input(|input| input.time));
@@ -251,7 +251,7 @@ impl App {
                         view = each;
                     }
                 }
-                // 課題の対応表は別の page。今の URL の引数を付けて開く。
+                // Issue link table は別の page。今の URL の引数を付けて開く。
                 if ui.add(Button::selectable(false, t("view-weave"))).clicked() {
                     self.effects.push(Effect::Open(self.query.url(WEAVE)));
                 }
@@ -342,7 +342,7 @@ impl App {
     }
 }
 
-/// 今の見方の、関係図か着手順（出す課題が無ければ、その旨）。
+/// 今の見方の、Issue links か Start order（出す課題が無ければ、その旨）。
 fn body(ui: &mut Ui, view: View, board: &Board, query: &Query) -> Option<Pick> {
     if visible(board, query).is_empty() {
         ui.label(RichText::new(t("chart-empty")).color(theme::MUTE));
@@ -389,7 +389,7 @@ mod tests {
     }
 
     #[test]
-    fn 見方は_path_で決め_知らない_path_は関係図() {
+    fn 見方は_path_で決め_知らない_path_は_issue_links() {
         for (path, view) in [
             ("/", View::Chart),
             ("/order", View::Order),

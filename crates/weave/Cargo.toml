@@ -1,4 +1,4 @@
-# local-issues-view の課題の対応表（案 3。/weave）。egui を使わず、WebAssembly にして server（crates/server）が配る、2 つ目の wasm。
+# local-issues-view の Issue link table（案 3。/weave）。egui を使わず、WebAssembly にして server（crates/server）が配る、2 つ目の wasm。
 # 横の糸がローカルの課題（/api/board の並び）、縦の糸がローカルでない相手（外の課題と t- の課題）、交わる所の結び目が結び。
 # 糸と結び目は WebGL2 で直に描き（GLSL ES 3.00 の shader。src/gl.rs・src/weave.vert・src/weave.frag）、字（上の帯・糸の名・
 # 右の板）は canvas の上に置く HTML（src/page.rs）。だから字を選べて、ブラウザの検索で引ける。

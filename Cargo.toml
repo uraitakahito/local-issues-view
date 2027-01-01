@@ -1,6 +1,6 @@
 # HUMAN と AI だけが使うローカルの課題管理（local-issues）の課題と結びを見せる画面と、それを配るサーバー（local-issues-view-server）。
 # server は crates/server、画面（egui。WebAssembly にして server が配る）は crates/app、
-# 課題の対応表（egui を使わない 2 つ目の wasm。WebGL2 を直に使う）は crates/weave、
+# Issue link table（egui を使わない 2 つ目の wasm。WebGL2 を直に使う）は crates/weave、
 # server と画面の両方が使う物（画面の名と版・画面に出す字・答えの型・URL の引数）は crates/core。
 # データは local-issues の API から読むだけ（server が crates/local-issues-client で呼ぶ。定義から ci/gen.sh が作った crate）。
 [workspace]

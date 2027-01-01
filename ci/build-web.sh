@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# 2 つの画面（egui の画面 crates/app と、課題の対応表 crates/weave）を WebAssembly にして、server が埋め込む置き場
+# 2 つの画面（egui の画面 crates/app と、Issue link table crates/weave）を WebAssembly にして、server が埋め込む置き場
 # （crates/server/web/。git は無視）に置く。
 #   1. cargo build --release --locked --target wasm32-unknown-unknown -p local-issues-view-app -p local-issues-view-weave
 #      （この build だけ、release の profile の strip を debuginfo にする。下の 3）
 #   2. wasm-bindgen --target web --no-typescript --out-dir crates/server/web --out-name <名> <1 の wasm>
 #      （名の節と、作った道具の節は落とす）→ crates/server/web/screen.js と screen_bg.wasm（egui の画面）、
-#      weave.js と weave_bg.wasm（課題の対応表）
+#      weave.js と weave_bg.wasm（Issue link table）
 # 出す名を screen・weave にするのは、crate の名（local_issues_view_…）のままだと、wasm の中の取り込みの名（./local_issues_view_…_bg.js の
 # 後ろに hex の付いた関数の名が並ぶ所）を、gitleaks が名の「keys」で鍵と見違えて、image の binary の走査（ci/scan-binary.sh）に落ちるため。
 # この後に server を build すると、この 4 つが埋め込まれる（1 つでも無ければ、みな代わりの物。crates/server/build.rs）。
