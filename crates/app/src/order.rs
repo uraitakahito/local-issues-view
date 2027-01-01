@@ -109,7 +109,7 @@ pub fn card_width(width: f32) -> f32 {
     (width - PAD * 2.0 - GAP - LANE - 16.0).clamp(CARD_MIN, CARD)
 }
 
-/// 板を、`ui` の残りの枠に描く。押した物（札を押した課題）を返す。
+/// Start order を、`ui` の残りの枠に描く。押した物（札を押した課題）を返す。
 pub fn show(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
     let shown = visible(board, query);
     let selected = query.issue.as_deref();
@@ -389,7 +389,7 @@ fn pair_chip(ui: &Ui, id: Id, at: Pos2, pair: &Counterpart) -> Rect {
             let response = ui.interact(frame, id, Sense::click());
             response.widget_info(|| WidgetInfo::labeled(Role::Link, true, &tag));
             if response.clicked() {
-                // 正本は、新しいタブで開く（板を開いたままにする）。
+                // 正本は、新しいタブで開く（Start order を開いたままにする）。
                 ui.ctx().open_url(egui::OpenUrl::new_tab(url));
             }
             response
