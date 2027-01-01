@@ -16,11 +16,11 @@ use local_issues_view_core::problem::Problem;
 use local_issues_view_core::text::Text;
 
 #[test]
-fn 上の帯に題と版と_3_つの見方を出し_どれも押せ_読むまでは読んでいる字() {
+fn 上の帯に題とバージョンと_3_つの見方を出し_どれも押せ_読むまでは読んでいる字() {
     for (lang, version, views, body) in [
         (
             Lang::Ja,
-            format!("版 {VERSION}"),
+            format!("バージョン {VERSION}"),
             ["Issue links", "Start order", "Issue link table"],
             "課題を読んでいます…",
         ),

@@ -435,7 +435,7 @@ async fn 対と親と子の数を返し_子は親の直後に寄せる() {
 }
 
 #[tokio::test]
-async fn 対と親の欄の無い答え_前の版の_local_issues_は_欄ごと無いまま読む() {
+async fn 対と親の欄の無い答え_前のバージョンの_local_issues_は_欄ごと無いまま読む() {
     let (status, _, body, _fake) = board_on(issues_route(two_pages)).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let board: Value = serde_json::from_str(&body).unwrap();

@@ -147,7 +147,7 @@ impl Page {
         Ok(())
     }
 
-    /// 上の帯: 製品の名と版・3 つの見方（今の見方のほかは link。URL の引数をそのままに移る）・済みも出す・絞り・読み直せない訳。
+    /// 上の帯: 製品の名とバージョン・3 つの見方（今の見方のほかは link。URL の引数をそのままに移る）・済みも出す・絞り・読み直せない訳。
     fn band(&self, weave: &Weave) -> Result<(), JsValue> {
         let (lang, query) = (weave.lang, &weave.query);
         let band = &self.band;
