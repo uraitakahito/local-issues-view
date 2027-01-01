@@ -46,6 +46,9 @@ container start local-issues-view
 
 - host を起こし直すと止まったままになります。`container system start` の後に `container start local-issues-view` を打ち、「確かめる」をします。
 
+<!-- 前の見出し「版を上げる」へのリンク（出した release の文と、roster の設定に取り込んだ写しに在る）の着く所。消さない。 -->
+<div id="版を上げる"></div>
+
 ## バージョンを上げる
 
 新しいバージョンは、GitHub の [release](https://github.com/uraitakahito/local-issues-view/releases) に出ます。data を持たないので、写しも移行も要りません。止めてから起こすまでの間は、画面が開けません。
