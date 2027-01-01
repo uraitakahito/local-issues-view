@@ -5,7 +5,7 @@
 //!   その file と同じ字にする（試験が突き合わせる）。上の帯の見方の名・状態・結びの種類・server が答えに書く訳
 //!   （`server-`・`upstream-`）は、みな同じ字になる。
 //! - 引けない鍵は作りの誤り（試験と手元の debug の build で panic）。server が書いた訳（[`Text`]）の知らない鍵は、
-//!   鍵と値をそのまま出す（開いたままの画面が、版の新しい server の訳を受けることが在る）。
+//!   鍵と値をそのまま出す（開いたままの画面が、バージョンの新しい server の訳を受けることが在る）。
 use local_issues_view_core::text::{Arg, Text};
 
 /// 画面の言語。
@@ -38,7 +38,7 @@ impl Lang {
 /// 鍵・日本語・英語。
 pub const WORDS: &[(&str, &str, &str)] = &[
     // 上の帯（egui の画面と同じ字）
-    ("version", "版 { $version }", "Version { $version }"),
+    ("version", "バージョン { $version }", "Version { $version }"),
     ("view-chart", "Issue links", "Issue links"),
     ("view-order", "Start order", "Start order"),
     ("view-weave", "Issue link table", "Issue link table"),
@@ -416,7 +416,7 @@ mod tests {
     fn 差し込みを埋め_server_の訳の中の訳と名の並びも組む() {
         assert_eq!(
             t_with(Lang::Ja, "version", &[("version", "1.2.3")]),
-            "版 1.2.3"
+            "バージョン 1.2.3"
         );
         assert_eq!(t(Lang::En, "view-weave"), "Issue link table");
         let nested = Text::new("upstream-failed")

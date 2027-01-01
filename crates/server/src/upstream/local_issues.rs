@@ -78,7 +78,7 @@ impl Upstream<Client> {
     /// 生成した client の型を、芯の型に写す。生成した client は、答えに無い要る欄を空の字・1970-01-01・0 で埋めるので
     /// （`serde_util.rs` の `*_correct_errors`）、番号の形・状態と結びの種類の字・時刻（0 も）・待つ分（1〜1440）・
     /// 上げた人と言葉・写しの道具と URL・親の番号の形・対の Key を確かめ、合わなければ読めない答えとする。待ちの種類だけは、
-    /// 知らない字も受ける（[`WaitKind::Other`]）。対・親・読めない印の欄は、local-issues 0.3.0 から（前の版の答えには無く、
+    /// 知らない字も受ける（[`WaitKind::Other`]）。対・親・読めない印の欄は、local-issues 0.3.0 から（前のバージョンの答えには無く、
     /// 無ければ欄ごと無いとして読む）。
     fn listed(&self, issue: IssueSummary) -> Result<Listed, Failure> {
         let bad = || Failure(self.unreadable(OPERATION));

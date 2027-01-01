@@ -2,7 +2,7 @@
 # 引数（{ $名 }）は画面が埋める。鍵のうち、upstream- で始まる物は、server が答えに書く訳の鍵。
 
 # 画面の頭
-version = 版 { $version }
+version = バージョン { $version }
 
 # 見方（上の帯）。名は英語の画面と同じ字（0.4.1 から）
 view-chart = Issue links

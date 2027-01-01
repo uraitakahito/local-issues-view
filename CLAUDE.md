@@ -5,10 +5,10 @@ HUMAN と AI だけが使うローカルの課題管理（local-issues）の課�
 ## 作り
 
 - `crates/server`: 画面を配る server（package `local-issues-view`・binary `local-issues-view-server`）。アクセス制御（断る答えの形は `src/errors.rs`）・`/healthz`・画面の file・`/licenses/`・画面が読む道 `/api/board`（`src/board.rs`。local-issues を呼ぶ所は `src/upstream.rs`・`src/upstream/local_issues.rs`）。data も鍵も token も持たない。
-- `crates/core`: server と 2 つの画面が使う物（名と版・訳の鍵と値・`/api/board` の答えの型とそれを組む計算 `src/board.rs`・URL の引数 `src/query.rs`）。HTTP・時計・file に触れない。wasm でも build する。
+- `crates/core`: server と 2 つの画面が使う物（名とバージョン・訳の鍵と値・`/api/board` の答えの型とそれを組む計算 `src/board.rs`・URL の引数 `src/query.rs`）。HTTP・時計・file に触れない。wasm でも build する。
 - `crates/app`: 画面（egui を WebAssembly にして server が配る）。暗い地だけ。描くのは wgpu の WebGL2 だけ（`src/web.rs`。WebGPU は使わない）。字は `locales/{ja,en}/main.ftl`。
 - `crates/weave`: Issue link table（`/weave`。egui を使わない 2 つ目の wasm。wasm-bindgen と web-sys で WebGL2 を直に使い、shader は GLSL ES 3.00）。字は canvas の上の HTML（`src/page.rs`）で、訳は `src/words.rs` の小さな表（egui の画面の訳の file と同じ鍵は同じ字）。並べる計算と状態は native で試験する。
-- `crates/local-issues-client`: local-issues を呼ぶ側の crate（`model/local-issues/` の定義から `ci/gen.sh` が作った物。手で直さない。版は `ci/upstream.env`）。default-members の外なので、試験は `cargo test -p local_issues_client`。
+- `crates/local-issues-client`: local-issues を呼ぶ側の crate（`model/local-issues/` の定義から `ci/gen.sh` が作った物。手で直さない。バージョンは `ci/upstream.env`）。default-members の外なので、試験は `cargo test -p local_issues_client`。
 - `e2e/stub.mjs`: 偽の local-issues（作り物の課題 16 個。対と子も持つ）。ブラウザの試験と、公開する写しを撮る時に使う。
 - 設定は `LOCAL_ISSUES_VIEW_LISTEN`（既定 `127.0.0.1:8823`）と `LOCAL_ISSUES_VIEW_UPSTREAM_URL`（local-issues の API の聞く先。既定 `http://127.0.0.1:8811`）。
 

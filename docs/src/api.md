@@ -5,7 +5,7 @@
 | 道 | 中身 |
 |---|---|
 | `GET /api/board` | 課題と結び。下の節 |
-| `GET /healthz` | local-issues-view 自身が生きているか（版・今の時刻・埋め込んだ画面が build した物か）。local-issues には聞かない |
+| `GET /healthz` | local-issues-view 自身が生きているか（バージョン・今の時刻・埋め込んだ画面が build した物か）。local-issues には聞かない |
 | `GET /licenses/<名>` | 画面と一緒に配る物の許しの文 |
 
 ## `GET /api/board`
@@ -88,7 +88,7 @@ local-issues の課題の一覧（`ListIssues`）を、1 ページ 100 で、次
 - `incoming` は、ほかのローカルの課題のうち、その課題に結んでいる物の数（1 つの課題からの結びは、種類が違っても 1 つに数える。自分への結びは数えない）。
 - `counterpart` は、対の外の課題（Jira・GitHub の共有の課題。正本）。`key` は外の課題の Key、`tool`・`url`・`state`・`copiedAt` は local-issues が持つ写し（道具・URL・外の状態の字・写した時刻）で、写しが無ければ 4 つとも欄ごと無い（`url` は、`http://`・`https://` で始まらなければ欄ごと無い）。`lostAt` は、外の課題を読めないと書かれた時刻（読めれば欄ごと無い）。対の課題の題と状態は、local-issues が外の課題から写した物。対でなければ、`counterpart` は欄ごと無い。
 - `parent` は親の課題の番号（無ければ欄ごと無い）。`children`・`childrenDone` は、その課題を親に持つ一覧の課題の数と、そのうち済みの数（孫は数えない。0 なら欄ごと無い）。親が済んでも、子は閉じない。
-- 対・親の欄は、local-issues 0.3.0 から。前の版の local-issues の答えには無いので、`counterpart`・`parent`・`children`・`childrenDone` は欄ごと無く、並びは一覧のまま（今の画面もそのまま描く）。
+- 対・親の欄は、local-issues 0.3.0 から。前のバージョンの local-issues の答えには無いので、`counterpart`・`parent`・`children`・`childrenDone` は欄ごと無く、並びは一覧のまま（今の画面もそのまま描く）。
 - `peers` は、ローカルでない相手（`task` と `external`）を、初めて出た順（課題の並び、その中の結びの並び）に 1 度ずつ並べた物（対の外の課題は、結びでないので入れない）。`from` は、その相手に結んでいるローカルの課題の番号（課題の並びの順に 1 度ずつ）。外の課題の写し（`tool`・`url`・`title`・`state`）は、どれかの課題の結びに local-issues の写しが在れば、初めの物を使う。無ければ、4 つとも欄ごと無い。
 - local-issues の答えが読めない（番号が `local-<数>` の形でない・状態や結びの種類が上の字でない・時刻が入らないか 0・待つ分が 1〜1440 の外・上げた人や言葉が空・写しの道具や URL が空・親の番号が `local-<数>` の形でない・対の Key が空・対の写しの写した時刻や読めない印の時刻が入らないか 0）時は、誤りの答え（訳 `upstream-unreadable`）。途中までの課題は返さない（`incoming`・`peers`・子の数と並びが、みなを読まないと決まらないため）。
 
