@@ -1,4 +1,4 @@
-//! 織物を canvas に描く所（wasm の時だけ）。WebGL2 を直に使う（`WebGl2RenderingContext`。shader は GLSL ES 3.00 の
+//! Issue link table を canvas に描く所（wasm の時だけ）。WebGL2 を直に使う（`WebGl2RenderingContext`。shader は GLSL ES 3.00 の
 //! `weave.vert`・`weave.frag`）。描く物の一覧は `paint.rs` が作り、ここは送って描くだけ。
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;

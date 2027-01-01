@@ -4,10 +4,10 @@
 # 画面の頭
 version = 版 { $version }
 
-# 見方（上の帯）
-view-chart = 結びの星図
-view-order = 先回りの板
-view-weave = 結びの織物
+# 見方（上の帯）。名は英語の画面と同じ字（0.4.1 から）
+view-chart = Issue links
+view-order = Start order
+view-weave = Issue link table
 show-done = 済みも出す
 filter = 絞り
 filter-all = すべて
@@ -16,7 +16,7 @@ filter-waiting = 待ち
 filter-outside = 外の課題
 filter-paired = 対
 
-# 先回りの板
+# Start order
 order-list = 先に始める順
 order-axis = 今から始めた時の待ちの見込み
 order-now = 今

@@ -1,7 +1,7 @@
-//! 画面を配るパス: egui の画面の `/`（HTML）・`/app.css`・`/boot.js`・`/screen.js`・`/screen_bg.wasm`、結びの織物の
+//! 画面を配るパス: egui の画面の `/`（HTML）・`/app.css`・`/boot.js`・`/screen.js`・`/screen_bg.wasm`、Issue link table の
 //! `/weave`（HTML）・`/weave.css`・`/weave-boot.js`・`/weave.js`・`/weave_bg.wasm`、どちらも使う tab の印 `/favicon.svg`。
-//! egui の画面の入口の HTML は、見方の path（[`VIEWS`]。先回りの板の `/order`）でも同じ物を配る（画面が path を読んで見方を決める）。
-//! 結びの織物は別の wasm（`crates/weave`）なので、入口も別の HTML。
+//! egui の画面の入口の HTML は、見方の path（[`VIEWS`]。Start order の `/order`）でも同じ物を配る（画面が path を読んで見方を決める）。
+//! Issue link table は別の wasm（`crates/weave`）なので、入口も別の HTML。
 //!
 //! 配る file は、binary に埋め込む。HTML・CSS・起こす script・tab の印は `web-src/` の物。`screen.js`・`screen_bg.wasm`・`weave.js`・
 //! `weave_bg.wasm` は、画面の crate を build した物（`ci/build-web.sh` が `web/` に置く）で、無ければ `build.rs` が代わりの物を
@@ -61,7 +61,7 @@ pub(crate) const ASSETS: [Asset; 11] = [
         content_type: "application/wasm",
         body: include_bytes!(concat!(env!("OUT_DIR"), "/screen_bg.wasm")),
     },
-    // 結びの織物（別の wasm）。
+    // Issue link table（別の wasm）。
     Asset {
         path: "/weave",
         content_type: "text/html; charset=utf-8",
@@ -89,7 +89,7 @@ pub(crate) const ASSETS: [Asset; 11] = [
     },
 ];
 
-/// egui の画面の入口の HTML（[`ASSETS`] の初め）を、`/` のほかにも配る見方の path。結びの織物（`/weave`）は、自分の HTML を持つ。
+/// egui の画面の入口の HTML（[`ASSETS`] の初め）を、`/` のほかにも配る見方の path。Issue link table（`/weave`）は、自分の HTML を持つ。
 pub(crate) const VIEWS: [&str; 1] = ["/order"];
 
 /// 配る file ごとの `ETag`（[`ASSETS`] と同じ並び。初めて要る時に 1 度だけ量る）。
@@ -140,7 +140,7 @@ pub(crate) async fn serve(n: usize, headers: HeaderMap) -> Response {
         Body::from(Bytes::from_static(asset.body)),
     )
         .into_response();
-    // 結びの織物の入口は、自分の狭い CSP を付ける（guard は、付いた CSP をそのままにする）。
+    // Issue link table の入口は、自分の狭い CSP を付ける（guard は、付いた CSP をそのままにする）。
     if asset.path == "/weave" {
         response.headers_mut().insert(
             header::CONTENT_SECURITY_POLICY,

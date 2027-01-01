@@ -80,7 +80,7 @@ container start local-issues-view
 1. `container list` で `local-issues-view` が `running`。
 2. `curl -fsS http://127.0.0.1:8823/healthz` が `{"now":"…","status":"ok","version":"<version>","web":"built"}` の中身を返す（`version` が起こした版。**`web` が `built`**: 埋め込んだ画面が build した物。`placeholder` なら、画面の入っていない image）。これは local-issues-view 自身が生きているかで、local-issues には聞きません。
 3. `lsof -nP -iTCP:8823 -sTCP:LISTEN` が `127.0.0.1:8823` だけを出す（`*:` で始まる行があれば LAN に開いている）。
-4. ブラウザで `http://127.0.0.1:8823/` を開き、上の帯に「local-issues-view」と版と 3 つの見方の名、その下に結びの星図（課題の点と名札・結びの線・右の板）が出る。local-issues に聞けなければ、「課題を読めません」と訳が出る。出ない時は、`container logs local-issues-view` を読みます。頭の行は `local-issues-view <version> listen=0.0.0.0:8823 upstream=http://local-issues.box:8080` です。`/api/board` が読めるかは `curl -fsS http://127.0.0.1:8823/api/board` で見ます（課題の字が出るので、写しを公開する所に載せません）。
+4. ブラウザで `http://127.0.0.1:8823/` を開き、上の帯に「local-issues-view」と版と 3 つの見方の名、その下に Issue links（課題の点と名札・結びの線・右の板）が出る。local-issues に聞けなければ、「課題を読めません」と訳が出る。出ない時は、`container logs local-issues-view` を読みます。頭の行は `local-issues-view <version> listen=0.0.0.0:8823 upstream=http://local-issues.box:8080` です。`/api/board` が読めるかは `curl -fsS http://127.0.0.1:8823/api/board` で見ます（課題の字が出るので、写しを公開する所に載せません）。
 
 ## 決まり
 

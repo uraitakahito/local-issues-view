@@ -1,8 +1,8 @@
 //! GPU で描く物の一覧（[`paint`]）: 糸・弧・結び目を、光る四角（三角 2 つ）の頂点の並びにする。描くのは `gl.rs`（wasm の時だけ）。
 //!
-//! 色の意味は結びの星図（`crates/app/src/theme.rs`）と同じ: 課題の状態（進行中は水色・待ちは橙・未着手は灰・済みは暗い）・
+//! 色の意味は Issue links（`crates/app/src/theme.rs`）と同じ: 課題の状態（進行中は水色・待ちは橙・未着手は灰・済みは暗い）・
 //! 結びの種類（関わるは青・分けた一部は白っぽい青・待たされるは橙）・相手の種類（Jira の写しは青・GitHub の写しは紫・
-//! t- の課題は青緑・ほかは灰）。地は星図と分けて、紫の夜にする（[`NIGHT`]）。上げた課題は白く太い糸。
+//! t- の課題は青緑・ほかは灰）。地は Issue links と分けて、紫の夜にする（[`NIGHT`]）。上げた課題は白く太い糸。
 //! 宝石・六芒星・散らばる粒・金・光の柱は描かない。
 use local_issues_view_core::board::{Board, LinkKind, Peer, PeerKind, Status};
 
@@ -174,7 +174,7 @@ pub fn arc_points(loom: &Loom, arc: &Arc) -> Vec<(f32, f32)> {
         .collect()
 }
 
-/// 織物を描く頂点の並び（[`FLOATS`] ずつ）。`selected` は、選んだ課題の行（[`Loom::rows`] の番号）。
+/// Issue link table を描く頂点の並び（[`FLOATS`] ずつ）。`selected` は、選んだ課題の行（[`Loom::rows`] の番号）。
 /// 選んでいれば、その糸と、結ぶ縦の糸・弧の向こうの糸・その結び目と弧を明るくし、ほかを少し沈める。
 pub fn paint(board: &Board, loom: &Loom, selected: Option<usize>) -> Vec<f32> {
     let (near_columns, near_rows) = selected.map(|row| loom.linked(row)).unwrap_or_default();

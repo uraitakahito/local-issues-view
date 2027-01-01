@@ -1,4 +1,4 @@
-//! 織物の並べ方（[`Loom`]）: 横の糸・縦の糸・結び目・右の弧の位置。HTML の字の置き場所も、GPU で描く物も、ここの数を使う。
+//! Issue link table の並べ方（[`Loom`]）: 横の糸・縦の糸・結び目・右の弧の位置。HTML の字の置き場所も、GPU で描く物も、ここの数を使う。
 //!
 //! - 横の糸（[`Row`]）: 出す課題（済みと絞りを掛けた後）を、`/api/board` の並びのまま上から（子の課題は親の直後）。並べ替えない。
 //!   子の課題の名は、親を出している時だけ字下げする（[`Row::depth`]）。
@@ -94,7 +94,7 @@ pub enum Hit {
     Ground,
 }
 
-/// 織物の並び。
+/// Issue link table の並び。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Loom {
     pub rows: Vec<Row>,

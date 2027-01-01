@@ -1,4 +1,4 @@
-//! 星図の並べ方（画面にも GPU にも触れない計算）。
+//! Issue links の並べ方（画面にも GPU にも触れない計算）。
 //!
 //! - 床は、斜めから見た円（横に長い楕円）。大きさの元は [`Floor::unit`]（内の楕円の横の半径）。
 //! - ローカルの課題は、内の楕円（[`INNER`]）の上に、課題の並び（`/api/board` の並びのまま）で、手前（真下から少し左）から右回りに置く。
@@ -142,7 +142,7 @@ pub struct Edge {
     pub end: Pos2,
 }
 
-/// 星図の並び。
+/// Issue links の並び。
 #[derive(Clone, Debug, PartialEq)]
 pub struct Layout {
     pub floor: Floor,

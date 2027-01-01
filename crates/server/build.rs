@@ -1,4 +1,4 @@
-//! build した 2 つの画面（egui の画面の `web/screen.js` と `web/screen_bg.wasm`、結びの織物の `web/weave.js` と
+//! build した 2 つの画面（egui の画面の `web/screen.js` と `web/screen_bg.wasm`、Issue link table の `web/weave.js` と
 //! `web/weave_bg.wasm`。`ci/build-web.sh` が置く）を、server に埋め込む支度。
 //!
 //! 4 つとも在れば、それを `OUT_DIR` に写す。1 つでも無ければ、4 つとも代わりの物（画面がまだ build されていないことを書いた
@@ -68,11 +68,11 @@ fn placeholder_js() -> String {
     )
 }
 
-/// 結びの織物の代わりの JavaScript。`weave-boot.js` が呼ぶ形（既定の `init` と `start`）だけを持ち、呼ばれたら訳を投げる。
+/// Issue link table の代わりの JavaScript。`weave-boot.js` が呼ぶ形（既定の `init` と `start`）だけを持ち、呼ばれたら訳を投げる。
 fn placeholder_weave_js() -> String {
     format!(
         "// {NOT_BUILT}。\n\
-         // これは、build した結びの織物の代わりに、server に埋め込まれた物。\n\
+         // これは、build した Issue link table の代わりに、server に埋め込まれた物。\n\
          const message = '{NOT_BUILT}';\n\
          export default async function init() {{\n  throw new Error(message);\n}}\n\
          export function start() {{\n  throw new Error(message);\n}}\n"

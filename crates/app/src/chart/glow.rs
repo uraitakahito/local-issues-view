@@ -79,7 +79,7 @@ impl Scene {
     }
 }
 
-/// 星図の光る物。`selected` は選んだ課題の番号（その課題の結びを太く明るくし、点に輪を付ける）。
+/// Issue links の光る物。`selected` は選んだ課題の番号（その課題の結びを太く明るくし、点に輪を付ける）。
 pub fn scene(layout: &Layout, board: &Board, selected: Option<&str>, rect: Rect) -> Vec<Glow> {
     let mut scene = Scene {
         origin: rect.min,

@@ -6,9 +6,9 @@
 version = Version { $version }
 
 # Views (the top bar)
-view-chart = Star chart of links
-view-order = Order board
-view-weave = Weave of links
+view-chart = Issue links
+view-order = Start order
+view-weave = Issue link table
 show-done = Show done
 filter = Only
 filter-all = All

@@ -1,4 +1,4 @@
-//! 星図を egui の枠に描く。光る物は GPU に頼み（ブラウザの時だけ。native の試験では描かない）、名札・上げた札・押す所・
+//! Issue links を egui の枠に描く。光る物は GPU に頼み（ブラウザの時だけ。native の試験では描かない）、名札・上げた札・押す所・
 //! 凡例は egui で描く。名札と札は、試験とブラウザの読み上げが名で引けるように、部品の名（accesskit の label）も付ける。
 use egui::{
     Color32, FontId, Pos2, Rect, Role, Sense, Stroke, StrokeKind, Ui, Vec2, WidgetInfo, pos2, vec2,
@@ -16,7 +16,7 @@ const TITLE: usize = 12;
 /// 上げた札に出す訳（言葉）の長さ（字）。
 const WHY: usize = 18;
 
-/// 星図で押した物。
+/// Issue links で押した物。
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Pick {
     /// 課題を選んだ（番号）。
@@ -30,7 +30,7 @@ pub fn name_tag(key: &str, title: &str) -> String {
     format!("{key} {}", short(title, TITLE))
 }
 
-/// 星図の課題の名札の字。対の課題は、番号の横に対の札（`local-12 Jira EXAMPLE-1 題`）。
+/// Issue links の課題の名札の字。対の課題は、番号の横に対の札（`local-12 Jira EXAMPLE-1 題`）。
 pub fn issue_tag(issue: &BoardIssue) -> String {
     match &issue.counterpart {
         Some(pair) => format!(
@@ -43,7 +43,7 @@ pub fn issue_tag(issue: &BoardIssue) -> String {
     }
 }
 
-/// 星図を、`ui` の残りの枠いっぱいに描く。押した物を返す。
+/// Issue links を、`ui` の残りの枠いっぱいに描く。押した物を返す。
 ///
 /// 字の札は、重ならないように置く（[`place`]）: 先に点のまわりを取っておき、上げた札 → 課題の名札 → 相手の名札の順に、
 /// それぞれ決まった順の候補から、空いている初めの所を選ぶ。
@@ -269,7 +269,7 @@ pub fn legend(ui: &mut Ui) {
     });
 }
 
-/// 凡例の見本の形（先回りの板の凡例も使う）。
+/// 凡例の見本の形（Start order の凡例も使う）。
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Mark {
     Dot,

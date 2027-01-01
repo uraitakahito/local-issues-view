@@ -16,13 +16,13 @@ use crate::paint::{css, link_color, peer_color, status_color, tool_color};
 use crate::state::{PATH, Weave};
 use crate::words::{Lang, length, t, t_with, text};
 
-/// 子の名の字下げ（CSS の px。1 段ごと）と、段の上限（egui の画面の先回りの板と同じ）。
+/// 子の名の字下げ（CSS の px。1 段ごと）と、段の上限（egui の画面の Start order と同じ）。
 const INDENT: f32 = 20.0;
 const MAX_DEPTH: usize = 4;
 /// 横の糸の名の左の空き（`weave.css` の `.row` の `padding-left` と同じ）。
 const ROW_PAD: f32 = 14.0;
 
-/// 結びの星図と先回りの板の path（egui の画面。上の帯の link）。
+/// Issue links と Start order の path（egui の画面。上の帯の link）。
 const OTHERS: [(&str, &str); 2] = [("/", "view-chart"), ("/order", "view-order")];
 
 /// 字を置く要素（`weave.html` に在る物）。
@@ -200,7 +200,7 @@ impl Page {
         Ok(())
     }
 
-    /// 横の糸の名・縦の糸の名・縦の糸の下の数。canvas の大きさも、ここで織物に合わせる。
+    /// 横の糸の名・縦の糸の名・縦の糸の下の数。canvas の大きさも、ここで Issue link table に合わせる。
     fn loom(&self, weave: &Weave, board: &Board, loom: &Loom) -> Result<(), JsValue> {
         let lang = weave.lang;
         place(
@@ -282,7 +282,7 @@ impl Page {
             place(&item, &[("left", column.x), ("top", HEAD - 14.0)])?;
             let name = match &peer.url {
                 Some(url) => {
-                    // 外の課題は、新しいタブで開く（織物を開いたままにする）。
+                    // 外の課題は、新しいタブで開く（Issue link table を開いたままにする）。
                     let link = self.add(&item, "a", "peer", &peer.target)?;
                     link.set_attribute("href", url)?;
                     link.set_attribute("target", "_blank")?;

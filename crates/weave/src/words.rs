@@ -1,4 +1,4 @@
-//! 結びの織物の字（日本語と英語）。小さな表（[`WORDS`]）を鍵で引く。
+//! Issue link table の字（日本語と英語）。小さな表（[`WORDS`]）を鍵で引く。
 //!
 //! - 言語は、egui の画面と同じくブラウザの言葉で決める（[`Lang::from_browser`]。`ja` で始まれば日本語、ほかは英語）。
 //! - 差し込みは、egui の画面の訳の file（`crates/app/locales/*/main.ftl`）と同じ書き方（`{ $名 }`）。同じ鍵の字は、
@@ -39,9 +39,9 @@ impl Lang {
 pub const WORDS: &[(&str, &str, &str)] = &[
     // 上の帯（egui の画面と同じ字）
     ("version", "版 { $version }", "Version { $version }"),
-    ("view-chart", "結びの星図", "Star chart of links"),
-    ("view-order", "先回りの板", "Order board"),
-    ("view-weave", "結びの織物", "Weave of links"),
+    ("view-chart", "Issue links", "Issue links"),
+    ("view-order", "Start order", "Start order"),
+    ("view-weave", "Issue link table", "Issue link table"),
     ("show-done", "済みも出す", "Show done"),
     ("filter", "絞り", "Only"),
     ("filter-all", "すべて", "All"),
@@ -156,7 +156,7 @@ pub const WORDS: &[(&str, &str, &str)] = &[
         "子はみな済み。外の課題を替える時",
         "All children are done. Time to update the outside issue",
     ),
-    // 長さ（写した時刻から今まで。先回りの板と同じ字）
+    // 長さ（写した時刻から今まで。Start order と同じ字）
     ("order-minutes", "{ $minutes } 分", "{ $minutes } min"),
     ("order-hours", "{ $hours } 時間", "{ $hours } h"),
     (
@@ -182,7 +182,7 @@ pub const WORDS: &[(&str, &str, &str)] = &[
         "上げた課題はありません",
         "No raised issues",
     ),
-    // 結びの織物だけの字
+    // Issue link table だけの字
     (
         "weave-hint",
         "糸の名か結び目を押すと、ここに中身を出します",
@@ -316,7 +316,7 @@ fn fill(pattern: &str, args: &[(&str, &str)]) -> String {
     out
 }
 
-/// 長さの字（`20 分`・`2 時間`・`1 時間 30 分`。egui の画面の先回りの板と同じ）。
+/// 長さの字（`20 分`・`2 時間`・`1 時間 30 分`。egui の画面の Start order と同じ）。
 pub fn length(lang: Lang, minutes: u32) -> String {
     let (hours, rest) = (minutes / 60, minutes % 60);
     let (h, m) = (hours.to_string(), rest.to_string());
@@ -418,7 +418,7 @@ mod tests {
             t_with(Lang::Ja, "version", &[("version", "1.2.3")]),
             "版 1.2.3"
         );
-        assert_eq!(t(Lang::En, "view-weave"), "Weave of links");
+        assert_eq!(t(Lang::En, "view-weave"), "Issue link table");
         let nested = Text::new("upstream-failed")
             .with("service", "local-issues")
             .with("why", Text::new("upstream-returned").with("status", 503));

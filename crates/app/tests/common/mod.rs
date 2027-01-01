@@ -19,7 +19,7 @@ pub fn harness(app: App) -> Harness<'static, App> {
     harness
 }
 
-/// 結びの星図（`/`）を引数 `search` で開き、初めの読みに `answer` を渡した画面。
+/// Issue links（`/`）を引数 `search` で開き、初めの読みに `answer` を渡した画面。
 pub fn opened(search: &str, answer: Result<Vec<u8>, Failure>) -> Harness<'static, App> {
     opened_at("/", search, answer)
 }
@@ -35,7 +35,7 @@ pub fn opened_at(
     harness(app)
 }
 
-/// 結びの星図（`/`）で、作り物の課題と結びを読めた画面。
+/// Issue links（`/`）で、作り物の課題と結びを読めた画面。
 pub fn loaded(search: &str) -> Harness<'static, App> {
     loaded_at("/", search)
 }
@@ -120,7 +120,7 @@ pub fn board() -> Board {
         vec![link("EXAMPLE-1", LinkKind::PartOf)],
     );
     one.incoming = 3;
-    // 済みの課題にも、待ちの欄が残ることがある（先回りの板は、済みには帯を出さない）。
+    // 済みの課題にも、待ちの欄が残ることがある（Start order は、済みには帯を出さない）。
     let mut five = issue(5, Status::Done, vec![link("local-1", LinkKind::PartOf)]);
     five.expected_wait = Some(Wait {
         kind: WaitKind::Deploy,

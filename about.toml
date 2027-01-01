@@ -1,6 +1,6 @@
 # cargo-about（第三者の許しの文の一覧を作る道具）の設定。image の build の段（Containerfile）が、
 # about.hbs の形で、server の /licenses/local-issues-view-server.third-party.txt と、2 つの画面（wasm。--target
-# wasm32-unknown-unknown で）の一覧（crates/app の /licenses/local-issues-view-web.third-party.txt と、結びの織物 crates/weave の
+# wasm32-unknown-unknown で）の一覧（crates/app の /licenses/local-issues-view-web.third-party.txt と、Issue link table crates/weave の
 # /licenses/local-issues-view-weave.third-party.txt）を作る。画面の 2 つの一覧は、server が /licenses/<名> のパスで browser にも返す。
 # accepted は deny.toml の allow と exceptions の許しを、同じ並び（MIT を先）で書く。片方を変えたら、もう片方も変える
 # （deny.toml に足して、ここに足し忘れると、image の build が --fail で落ちる）。

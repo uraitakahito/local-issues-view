@@ -26,7 +26,7 @@ RUN set -eu; arch="$(uname -m)"; \
 RUN rustup target add wasm32-unknown-unknown
 WORKDIR /src
 COPY . .
-# 2 つの画面（egui の crates/app と、結びの織物の crates/weave）を wasm にして、crates/server/web/ に置く。wasm-bindgen の CLI は、script の中の表の digest と
+# 2 つの画面（egui の crates/app と、Issue link table の crates/weave）を wasm にして、crates/server/web/ に置く。wasm-bindgen の CLI は、script の中の表の digest と
 # 突き合わせて取る（alpine は musl なので、取るのは aarch64-unknown-linux-musl か x86_64-unknown-linux-musl の物）。
 RUN ci/build-web.sh
 # 上の画面を埋め込む（crates/server/build.rs）。画面が無いと代わりの物が埋め込まれるが、その image は

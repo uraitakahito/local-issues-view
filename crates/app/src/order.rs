@@ -1,7 +1,7 @@
-//! 先回りの板（`/order`）: 左に「先に始める順」の札、右に今からの時の軸と、待ちの見込みの光る帯。
+//! Start order（`/order`）: 左に「先に始める順」の札、右に今からの時の軸と、待ちの見込みの光る帯。
 //!
 //! - 札の並びは `/api/board` の並びのまま（上げた課題が上げた時刻の新しい順に頭、その後に番号の順。子の課題は親の直後）。
-//!   並べ替えない。済みと絞りは、星図と同じ（[`visible`]）。子の札は、親の札を出している時だけ字下げする（[`INDENT`]）。
+//!   並べ替えない。済みと絞りは、Issue links と同じ（[`visible`]）。子の札は、親の札を出している時だけ字下げする（[`INDENT`]）。
 //! - 札: 並びの番号・番号（Key）と対の札（`Jira EXAMPLE-1`。押すと正本を新しいタブで開く）と題・状態・上げた印（番号の
 //!   まわりの白い環と、上げた言葉）・待ち（種類と長さ）・結ぶ外の課題と t- の課題の小さな札。押すと選ぶ（右の板に中身を出す）。
 //!   外の課題を読めない対と、親が済んで開いた子は、橙の縁と字で知らせる。
@@ -109,7 +109,7 @@ pub fn card_width(width: f32) -> f32 {
     (width - PAD * 2.0 - GAP - LANE - 16.0).clamp(CARD_MIN, CARD)
 }
 
-/// 板を、`ui` の残りの枠に描く。押した物（札を押した課題）を返す。
+/// Start order を、`ui` の残りの枠に描く。押した物（札を押した課題）を返す。
 pub fn show(ui: &mut Ui, board: &Board, query: &Query) -> Option<Pick> {
     let shown = visible(board, query);
     let selected = query.issue.as_deref();
@@ -389,7 +389,7 @@ fn pair_chip(ui: &Ui, id: Id, at: Pos2, pair: &Counterpart) -> Rect {
             let response = ui.interact(frame, id, Sense::click());
             response.widget_info(|| WidgetInfo::labeled(Role::Link, true, &tag));
             if response.clicked() {
-                // 正本は、新しいタブで開く（板を開いたままにする）。
+                // 正本は、新しいタブで開く（Start order を開いたままにする）。
                 ui.ctx().open_url(egui::OpenUrl::new_tab(url));
             }
             response

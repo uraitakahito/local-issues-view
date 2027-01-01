@@ -1,4 +1,4 @@
-// 結びの織物（/weave。egui を使わない 2 つ目の wasm）を、本物の local-issues-view-server を相手に、local-issues の代わり
+// Issue link table（/weave。egui を使わない 2 つ目の wasm）を、本物の local-issues-view-server を相手に、local-issues の代わり
 // （stub.mjs の作り物の課題 16 個。済みは local-5・local-10・local-14。対は local-13・local-16）を読ませて、本物のブラウザで開く。
 // 字は HTML なので、横の糸の名などは DOM の要素として引ける。糸と結び目は canvas（WebGL2）なので、画面が `document.body` に書く
 // `data-` の欄（crates/weave/src/web.rs の write）を見る。
@@ -103,21 +103,21 @@ test('URL の引数はほかの見方と同じ: 済みの課題を選んで開�
   expect(problems).toEqual([]);
 });
 
-test('上の帯で見方を移っても、URL の引数をそのままにする（結びの織物 → 先回りの板 → 結びの織物）', async ({ page }) => {
+test('上の帯で見方を移っても、URL の引数をそのままにする（Issue link table → Start order → Issue link table）', async ({ page }) => {
   const problems = collectProblems(page);
   await openReady(page, '/weave?issue=local-9&done=1');
-  await expect(page.locator('#band .view.current')).toHaveText('結びの織物');
-  await page.locator('#band a.view', { hasText: '先回りの板' }).click();
+  await expect(page.locator('#band .view.current')).toHaveText('Issue link table');
+  await page.locator('#band a.view', { hasText: 'Start order' }).click();
   await expect(page).toHaveURL(/\/order\?issue=local-9&done=1$/);
   await expect(body(page)).toHaveAttribute('data-state', 'ready');
   await expect(body(page)).toHaveAttribute('data-view', 'order');
   await expect(body(page)).toHaveAttribute('data-issue', 'local-9');
-  // egui の画面の上の帯は canvas の中なので、「結びの織物」の名の在る所を押す代わりに、同じ URL を開く。
+  // egui の画面の上の帯は canvas の中なので、「Issue link table」の名の在る所を押す代わりに、同じ URL を開く。
   await page.goto('/weave?issue=local-9&done=1');
   await expect(body(page)).toHaveAttribute('data-state', 'ready');
   await expect(body(page)).toHaveAttribute('data-view', 'weave');
   await expect(body(page)).toHaveAttribute('data-issue', 'local-9');
-  await expect(page.locator('#band a.view', { hasText: '結びの星図' })).toHaveAttribute('href', '/?issue=local-9&done=1');
+  await expect(page.locator('#band a.view', { hasText: 'Issue links' })).toHaveAttribute('href', '/?issue=local-9&done=1');
   expect(problems).toEqual([]);
 });
 
