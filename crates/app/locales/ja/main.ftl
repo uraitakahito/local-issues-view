@@ -5,9 +5,9 @@
 version = 版 { $version }
 
 # 見方（上の帯）
-view-chart = 結びの星図
-view-order = 先回りの板
-view-weave = 結びの織物
+view-chart = 関係図
+view-order = 着手順
+view-weave = 課題の対応表
 show-done = 済みも出す
 filter = 絞り
 filter-all = すべて
@@ -16,7 +16,7 @@ filter-waiting = 待ち
 filter-outside = 外の課題
 filter-paired = 対
 
-# 先回りの板
+# 着手順
 order-list = 先に始める順
 order-axis = 今から始めた時の待ちの見込み
 order-now = 今

@@ -37,7 +37,7 @@ image は外に出す物なので、入ってよい物を決めてあり、CI（
 |---|---|---|
 | build の中に入る物 | 名指した source と、画面を build する script だけ | `.dockerignore` |
 | image の file | binary 1 つ（`local-issues-view-server`）と、許しの文の `/licenses`（file 7 つ）だけ。layer は 2 枚 | `ci/image-contents.txt` |
-| 許しの文（`/licenses`） | 第三者の crate の一覧（server の `local-issues-view-server.third-party.txt`、egui の画面の wasm の `local-issues-view-web.third-party.txt`、結びの織物の wasm の `local-issues-view-weave.third-party.txt`。cargo-about が build の段で `Cargo.lock` から作る）・Rust の std とその依存の `rust-std-COPYRIGHT.html`・static に入る musl libc の `musl-COPYRIGHT`・LICENSE の file も authors も持たない crate の著作権の行の `third-party-holders.txt`・local-issues-view の `local-issues-view-LICENSE` | `about.toml`・`about.hbs`・`licenses/`・`ci/check-licenses.sh` |
+| 許しの文（`/licenses`） | 第三者の crate の一覧（server の `local-issues-view-server.third-party.txt`、egui の画面の wasm の `local-issues-view-web.third-party.txt`、課題の対応表の wasm の `local-issues-view-weave.third-party.txt`。cargo-about が build の段で `Cargo.lock` から作る）・Rust の std とその依存の `rust-std-COPYRIGHT.html`・static に入る musl libc の `musl-COPYRIGHT`・LICENSE の file も authors も持たない crate の著作権の行の `third-party-holders.txt`・local-issues-view の `local-issues-view-LICENSE` | `about.toml`・`about.hbs`・`licenses/`・`ci/check-licenses.sh` |
 | 設定 | 環境変数は待ち受けの 1 つだけ（聞く先は、動かす時に渡す）。label は `org.opencontainers.image.source`・`version`・`revision` だけ。開ける port は 8823 だけ | `ci/check-image.sh` の頭 |
 | binary の中の字 | home の path・mail の形・秘密の鍵や token の頭が無い。gitleaks も掛ける（source にも） | `ci/scan-binary.sh`・`ci/strings-deny.txt`・`ci/strings-allow.txt` |
 | 動くか | 空の image の中で起き、`/healthz` の `web` が `built` で、断るべき物を断り、止める合図で終わって起こし直せる | `ci/smoke-image.sh <image>` |

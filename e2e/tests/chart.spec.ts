@@ -1,16 +1,16 @@
-// 結びの星図（/）を、本物の local-issues-view-server を相手に、local-issues の代わり（stub.mjs の作り物の課題 16 個。
+// 関係図（/）を、本物の local-issues-view-server を相手に、local-issues の代わり（stub.mjs の作り物の課題 16 個。
 // 済みは local-5・local-10・local-14、上げた印は local-4・local-2・local-7、対は local-13・local-16）を読ませて、本物のブラウザで開く。canvas は DOM を
 // 持たないので、画面が `document.body` に書く `data-` の欄（crates/app/src/web.rs の write）を見る。
 import { expect, test } from '@playwright/test';
 import { body, collectProblems, openReady } from './helpers';
 
-test('星図は /api/board を読み、済みを隠した課題 13 個と、上げた課題 3 つを出す（console の誤りは 0）', async ({ page }) => {
+test('関係図は /api/board を読み、済みを隠した課題 13 個と、上げた課題 3 つを出す（console の誤りは 0）', async ({ page }) => {
   const problems = collectProblems(page);
   await openReady(page);
   await expect(body(page)).toHaveAttribute('data-view', 'chart');
   await expect(body(page)).toHaveAttribute('data-board', 'ready');
   await expect(body(page)).toHaveAttribute('data-issues', '13');
-  // 先回りの板の欄は、星図では空。
+  // 着手順の欄は、関係図では空。
   await expect(body(page)).toHaveAttribute('data-order', '');
   await expect(body(page)).toHaveAttribute('data-raised', '3');
   await expect(body(page)).toHaveAttribute('data-issue', '');

@@ -1,4 +1,4 @@
-//! 結びの織物の状態（[`Weave`]）。HTTP・URL・ブラウザには触れない（読みの頼みと答え・URL の替えは、外の `web.rs` がする）。
+//! 課題の対応表の状態（[`Weave`]）。HTTP・URL・ブラウザには触れない（読みの頼みと答え・URL の替えは、外の `web.rs` がする）。
 //!
 //! - 課題と結びは `GET /api/board` から読み、60 秒ごとに読み直す（読み直している間と、読み直せなかった時も、前の答えを出す）。
 //!   前の頼みの答えがまだ無くても頼み直し、遅れて届いた答えは捨てる（egui の画面と同じ）。
@@ -84,7 +84,7 @@ pub struct Status {
     pub arcs: String,
 }
 
-/// 結びの織物の全部。
+/// 課題の対応表の全部。
 #[derive(Clone, Debug)]
 pub struct Weave {
     pub lang: Lang,

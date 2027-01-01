@@ -21,7 +21,7 @@ fn 上の帯に題と版と_3_つの見方を出し_どれも押せ_読むまで
         (
             Lang::Ja,
             format!("版 {VERSION}"),
-            ["結びの星図", "先回りの板", "結びの織物"],
+            ["関係図", "着手順", "課題の対応表"],
             "課題を読んでいます…",
         ),
         (
@@ -60,7 +60,7 @@ fn 上の帯に題と版と_3_つの見方を出し_どれも押せ_読むまで
 }
 
 #[test]
-fn 星図に課題の名札と相手の名と_上げた札と凡例を出す() {
+fn 関係図に課題の名札と相手の名と_上げた札と凡例を出す() {
     let harness = common::loaded("");
     for name in [
         "local-4 見本の課題 D",
@@ -257,7 +257,7 @@ fn 名札が遠くに置かれても_ほかの課題の点を押すと_その課
 }
 
 #[test]
-fn 先回りの板は_課題を一覧の並びのまま札にし_待ちの帯は待ちの在る課題だけ() {
+fn 着手順は_課題を一覧の並びのまま札にし_待ちの帯は待ちの在る課題だけ() {
     let harness = common::loaded_at("/order", "");
     // 並びは /api/board のまま（上げた local-4・local-2 が頭）。済みの local-5 は隠す。
     for card in [
@@ -293,12 +293,12 @@ fn 先回りの板は_課題を一覧の並びのまま札にし_待ちの帯は
     assert_eq!(harness.state().status().bars, "local-2");
     harness.get_by_label("今");
     harness.get_by_label("1 時間後");
-    // 右の板は、星図と同じ（選んでいなければ、まとめ）。
+    // 右の板は、関係図と同じ（選んでいなければ、まとめ）。
     harness.get_by_label("課題 4 個");
 }
 
 #[test]
-fn 先回りの板も_済みは隠し_done_1_で出す() {
+fn 着手順も_済みは隠し_done_1_で出す() {
     let harness = common::loaded_at("/order", "?done=1");
     harness.get_by_role_and_label(Role::Button, "4. local-5 見本の課題 E");
     assert_eq!(
@@ -308,13 +308,13 @@ fn 先回りの板も_済みは隠し_done_1_で出す() {
     // 済みの local-5 は待ちの欄を持つが、これから始めないので帯を出さない（時の軸も 1 時間のまま）。
     assert_eq!(harness.state().status().bars, "local-2");
     harness.get_by_label("1 時間後");
-    // 絞りも星図と同じ: 待ちに絞ると、待ちの長さの在る local-2 だけ。
+    // 絞りも関係図と同じ: 待ちに絞ると、待ちの長さの在る local-2 だけ。
     let harness = common::loaded_at("/order", "?only=waiting");
     assert_eq!(harness.state().status().order, "local-2");
 }
 
 #[test]
-fn 先回りの板で開いた_url_の課題が隠れていれば_直しは先回りの板の_url_に替え_履歴に積まない() {
+fn 着手順で開いた_url_の課題が隠れていれば_直しは着手順の_url_に替え_履歴に積まない() {
     let mut harness = common::loaded_at("/order", "?issue=local-5");
     assert_eq!(
         harness.state().status().order,
@@ -324,7 +324,7 @@ fn 先回りの板で開いた_url_の課題が隠れていれば_直しは先�
         harness.state_mut().take_effects(),
         [Effect::Replace("/order?issue=local-5&done=1".into())]
     );
-    // 絞りの外の課題も、星図と同じく絞りを外す（星図の URL には移らない）。
+    // 絞りの外の課題も、関係図と同じく絞りを外す（関係図の URL には移らない）。
     let mut harness = common::loaded_at("/order", "?only=raised&issue=local-1");
     assert_eq!(
         harness.state_mut().take_effects(),
@@ -333,7 +333,7 @@ fn 先回りの板で開いた_url_の課題が隠れていれば_直しは先�
 }
 
 #[test]
-fn 先回りの板の札を押すと選び_右の板に中身を出して_url_に残す() {
+fn 着手順の札を押すと選び_右の板に中身を出して_url_に残す() {
     let mut harness = common::loaded_at("/order", "");
     harness
         .get_by_role_and_label(Role::Button, "3. local-1 見本の課題 A")
@@ -357,24 +357,21 @@ fn 先回りの板の札を押すと選び_右の板に中身を出して_url_�
 #[test]
 fn 上の帯の見方の名を押すと_url_の引数をそのままに見方を移り_履歴に積む() {
     let mut harness = common::loaded_at("/order", "?done=1");
-    let order = harness.get_by_label("先回りの板");
+    let order = harness.get_by_label("着手順");
     assert!(!order.accesskit_node().is_disabled());
     assert_eq!(order.accesskit_node().toggled(), Some(Toggled::True));
     assert_eq!(
-        harness
-            .get_by_label("結びの星図")
-            .accesskit_node()
-            .toggled(),
+        harness.get_by_label("関係図").accesskit_node().toggled(),
         Some(Toggled::False)
     );
     assert_eq!(
         harness
-            .get_by_label("結びの織物")
+            .get_by_label("課題の対応表")
             .accesskit_node()
             .toggled(),
         Some(Toggled::False)
     );
-    harness.get_by_label("結びの星図").click();
+    harness.get_by_label("関係図").click();
     harness.run();
     assert_eq!(harness.state().status().view, "chart");
     assert_eq!(
@@ -382,7 +379,7 @@ fn 上の帯の見方の名を押すと_url_の引数をそのままに見方を
         [Effect::Push("/?done=1".into())]
     );
     harness.get_by_label("local-5 見本の課題 E");
-    harness.get_by_label("先回りの板").click();
+    harness.get_by_label("着手順").click();
     harness.run();
     assert_eq!(
         harness.state().status().order,
@@ -392,7 +389,7 @@ fn 上の帯の見方の名を押すと_url_の引数をそのままに見方を
         harness.state_mut().take_effects(),
         [Effect::Push("/order?done=1".into())]
     );
-    // 戻るで星図の URL に来た: 見方を替え、履歴は積まない。
+    // 戻るで関係図の URL に来た: 見方を替え、履歴は積まない。
     harness.state_mut().moved("/", "?done=1");
     harness.run();
     assert_eq!(harness.state().status().view, "chart");
@@ -400,10 +397,10 @@ fn 上の帯の見方の名を押すと_url_の引数をそのままに見方を
 }
 
 #[test]
-fn 結びの織物の名を押すと_url_の引数をそのままに_別の_page_の_weave_を開く() {
+fn 課題の対応表の名を押すと_url_の引数をそのままに_別の_page_の_weave_を開く() {
     let mut harness = common::loaded_at("/order", "?done=1&issue=local-2&only=waiting");
     assert!(harness.state_mut().take_effects().is_empty());
-    harness.get_by_label("結びの織物").click();
+    harness.get_by_label("課題の対応表").click();
     harness.run();
     // 別の wasm の page なので、この画面の見方と URL は替えず、page ごと開く頼みだけを出す。
     assert_eq!(
@@ -477,7 +474,7 @@ fn 読めない対と_子がみな済んだ対と_親が済んで開いた子を
 }
 
 #[test]
-fn 先回りの板は_子を親の直後に並べ_対の札と知らせを札に出す() {
+fn 着手順は_子を親の直後に並べ_対の札と知らせを札に出す() {
     let mut harness = common::family_at("/order", "");
     assert_eq!(
         harness.state().status().order,

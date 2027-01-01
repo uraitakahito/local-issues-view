@@ -1,5 +1,5 @@
 #version 300 es
-// 結びの織物の頂点の shader（GLSL ES 3.00。WebGL2）。頂点の並びは src/paint.rs の FLOATS（位置・四角の中の位置・色・形・明滅）。
+// 課題の対応表の頂点の shader（GLSL ES 3.00。WebGL2）。頂点の並びは src/paint.rs の FLOATS（位置・四角の中の位置・色・形・明滅）。
 // 位置は CSS の px（左上が原点、下へ y が増える）。u_size（canvas の CSS の大きさ）で、clip の座標にする。
 layout(location = 0) in vec2 a_pos;
 layout(location = 1) in vec2 a_uv;

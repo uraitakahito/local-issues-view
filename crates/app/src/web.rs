@@ -4,12 +4,12 @@
 //! - ブラウザの言葉（`navigator.language`）と、開いた URL の path と引数（`location.pathname`・`location.search`）を渡す。
 //!   戻る・進む（`popstate`）でも渡し直す。
 //! - 画面の頼み（[`Effect`]）を行う: 同じ源の server の `/api/…` を読む（ブラウザの fetch。CSP の `connect-src 'self'`）・
-//!   URL を替えて履歴に積む（使う人が選んだ時）か、今の履歴を替える（画面が自ら直した時）・別の page（結びの織物）を
+//!   URL を替えて履歴に積む（使う人が選んだ時）か、今の履歴を替える（画面が自ら直した時）・別の page（課題の対応表）を
 //!   この tab で開く。
 //! - 画面の今の状態を、`document.body` の `data-` の欄に書く（`data-state`・`data-lang`・`data-view`・`data-board`・
 //!   `data-issues`・`data-raised`・`data-issue`・`data-order`・`data-bars`。canvas は DOM を持たないので、ブラウザの試験が読む）。
 //! - 起こしたら canvas に focus を置く（egui は canvas の key だけを聞く）。
-//! - 描くのは WebGL2 だけ（[`options`]）。星図の光る物の描き手（`chart::gpu`）を、起こす時に置く。
+//! - 描くのは WebGL2 だけ（[`options`]）。関係図の光る物の描き手（`chart::gpu`）を、起こす時に置く。
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::mpsc::{Receiver, Sender, channel};
@@ -53,7 +53,7 @@ impl WebHandle {
                     theme::apply(&cc.egui_ctx);
                     match &cc.wgpu_render_state {
                         Some(state) => chart::gpu::install(state),
-                        None => log::error!("wgpu で描けないので、星図の光る物を描けない"),
+                        None => log::error!("wgpu で描けないので、関係図の光る物を描けない"),
                     }
                     Ok(Box::new(Shell::new(&cc.egui_ctx, lang)))
                 }),

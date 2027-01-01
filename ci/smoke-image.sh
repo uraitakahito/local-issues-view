@@ -58,7 +58,7 @@ done
 
 # 入口: HTML で、CSP が付き（crates/server/src/lib.rs の CSP と同じ字）、inline の script と style が無い（script は src で読むだけ）。
 csp="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-# 結びの織物の入口の CSP（crates/server/src/lib.rs の WEAVE_CSP。上から style の属性の許しを除いた物）。
+# 課題の対応表の入口の CSP（crates/server/src/lib.rs の WEAVE_CSP。上から style の属性の許しを除いた物）。
 weave_csp="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
 curl -fsS -D "$tmp/head.txt" -o "$tmp/index.html" "$url/"
 grep -qi '^content-type: text/html' < <(tr -d '\r' <"$tmp/head.txt")
@@ -88,7 +88,7 @@ if grep -qF 'ci/build-web.sh' "$tmp/screen.js"; then
   ng "/screen.js が代わりの物"
 fi
 
-# 結びの織物（2 つ目の wasm）: 入口の HTML は style の属性も許さない CSP で、inline の物が無く、起こす script は 1 つ。wasm は本物（egui を持たないので、
+# 課題の対応表（2 つ目の wasm）: 入口の HTML は style の属性も許さない CSP で、inline の物が無く、起こす script は 1 つ。wasm は本物（egui を持たないので、
 # 10 KB より大きいことだけを見る。代わりの物は 100 byte ほど）で、JavaScript は代わりの物でない。
 curl -fsS -D "$tmp/weave-head.txt" -o "$tmp/weave.html" "$url/weave"
 grep -qi '^content-type: text/html' < <(tr -d '\r' <"$tmp/weave-head.txt")
@@ -120,9 +120,9 @@ grep -q '^  - egui' "$tmp/web.third-party.txt" || ng "/licenses/local-issues-vie
 curl -fsS -D "$tmp/weave-lic-head.txt" -o "$tmp/weave.third-party.txt" "$url/licenses/local-issues-view-weave.third-party.txt"
 grep -qix 'content-type: text/plain; charset=utf-8' < <(tr -d '\r' <"$tmp/weave-lic-head.txt") || ng "/licenses/local-issues-view-weave.third-party.txt の型が text/plain でない"
 test "$(head -n 1 "$tmp/weave.third-party.txt")" = "Third-party licenses" || ng "/licenses/local-issues-view-weave.third-party.txt の頭の行が違う"
-grep -q '^  - web-sys' "$tmp/weave.third-party.txt" || ng "/licenses/local-issues-view-weave.third-party.txt に結びの織物の crate（web-sys）が無い"
+grep -q '^  - web-sys' "$tmp/weave.third-party.txt" || ng "/licenses/local-issues-view-weave.third-party.txt に課題の対応表の crate（web-sys）が無い"
 if grep -q '^  - egui' "$tmp/weave.third-party.txt"; then
-  ng "/licenses/local-issues-view-weave.third-party.txt に、結びの織物に入らない egui が在る"
+  ng "/licenses/local-issues-view-weave.third-party.txt に、課題の対応表に入らない egui が在る"
 fi
 curl -fsS -D "$tmp/std-head.txt" -o /dev/null "$url/licenses/rust-std-COPYRIGHT.html"
 grep -qi '^content-type: text/html' < <(tr -d '\r' <"$tmp/std-head.txt") || ng "/licenses/rust-std-COPYRIGHT.html の型が text/html でない"

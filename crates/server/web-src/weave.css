@@ -1,5 +1,5 @@
-/* 結びの織物（/weave）の style。糸と結び目は canvas（WebGL2。crates/weave/src/gl.rs）、字は HTML（crates/weave/src/page.rs）。
-   地は紫の夜（結びの星図と分ける）。--night は crates/weave/src/paint.rs の NIGHT と同じ色。暗い地だけ（OS の明暗には合わせない）。
+/* 課題の対応表（/weave）の style。糸と結び目は canvas（WebGL2。crates/weave/src/gl.rs）、字は HTML（crates/weave/src/page.rs）。
+   地は紫の夜（関係図と分ける）。--night は crates/weave/src/paint.rs の NIGHT と同じ色。暗い地だけ（OS の明暗には合わせない）。
    字の置き場所の数（糸の間・名の幅・上の帯の高さ）は crates/weave/src/loom.rs が決め、要素の top・left・width・height に置く。 */
 :root {
   --night: #120a1f;
@@ -98,7 +98,7 @@ body {
   color: var(--waiting);
 }
 
-/* 織物と右の板。 */
+/* 対応表と右の板。 */
 #main {
   flex: 1 1 auto;
   display: flex;
