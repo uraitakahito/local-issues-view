@@ -1,6 +1,6 @@
 //! local-issues-view の画面（egui）。WebAssembly にして、server が配る。
 //!
-//! CEO と AI だけが使うローカルの課題管理（local-issues）の課題と結びを見せる画面。見方は 3 つ（`/` の結びの星図・
+//! HUMAN と AI だけが使うローカルの課題管理（local-issues）の課題と結びを見せる画面。見方は 3 つ（`/` の結びの星図・
 //! `/order` の先回りの板・`/weave` の結びの織物）。この crate が描くのは結びの星図と先回りの板で、どちらも
 //! `GET /api/board` を読んで描く。結びの織物は別の wasm（`crates/weave`）で、上の帯の名から page ごと移る（[`Effect::Open`]）。
 //! - [`App`]: 画面の状態。HTTP を持たない（読みは [`Effect`] で頼み、答えを [`App::answered`] で受ける。ブラウザの言葉と

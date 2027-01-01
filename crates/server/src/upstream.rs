@@ -8,7 +8,7 @@
 //!   ブラウザの header は渡さない。
 //! - 聞けなかった時は、どの呼ぶ先か・聞く先・誤りの訳を記録（stdout）に 1 行残す。答えの本文の字は、記録に出さない。
 //!   画面には、決まった訳だけを返す（聞く先の URL と、中の誤りの字は出さない）。ただ 1 つ、次のページの印を断られた時の訳
-//!   （`upstream-next-page` の `detail`）だけは、local-issues の訳の字を渡す（読むのは CEO と AI だけで、字は印の検査の訳）。
+//!   （`upstream-next-page` の `detail`）だけは、local-issues の訳の字を渡す（読むのは HUMAN と AI だけで、字は印の検査の訳）。
 pub mod local_issues;
 
 use std::time::Duration;
