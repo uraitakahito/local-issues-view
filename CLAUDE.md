@@ -15,7 +15,7 @@ HUMAN と AI だけが使うローカルの課題管理（local-issues）の課�
 ## 3 つの見方と段
 
 - 見方: Issue links（`/`）・Start order（`/order`）・Issue link table（`/weave`）。上の帯に 3 つの名を並べ、押すと URL の引数をそのままに移る（Issue link table との間は、別の wasm なので page ごと開く）。
-- 段: 骨 → 定義と API（呼ぶ側の crate・`model/`・`ci/gen.sh`・`/api/board`・e2e の作り物の相手）→ 案 1 Issue links（済み。v0.1.0。`crates/app/src/chart/`・右の板 `src/detail.rs`）→ 起こして lightboard の上の帯から link → 案 2 Start order（済み。v0.2.0。`crates/app/src/order.rs`）→ 案 3 Issue link table（済み。v0.3.0。別の wasm の crate `crates/weave`）→ 対の課題と子の課題（今。v0.4.0。local-issues 0.3.0 の対・親の欄を 3 つの見方と右の板に出す）。段ごとに、要る物（読む道・部品・試験）をその段で足す。先の段の物を先に置かない。
+- 段: 骨 → 定義と API（呼ぶ側の crate・`model/`・`ci/gen.sh`・`/api/board`・e2e の作り物の相手）→ 案 1 Issue links（済み。v0.1.0。`crates/app/src/chart/`・右の板 `src/detail.rs`）→ 起こして lightboard の上の帯から link → 案 2 Start order（済み。v0.2.0。`crates/app/src/order.rs`）→ 案 3 Issue link table（済み。v0.3.0。別の wasm の crate `crates/weave`）→ 対の課題と子の課題（済み。v0.4.0。local-issues 0.3.0 の対・親の欄を 3 つの見方と右の板に出す）→ 見方の名の替え（今。v0.4.1。名は日本語の画面でも英語の字）。段ごとに、要る物（読む道・部品・試験）をその段で足す。先の段の物を先に置かない。
 - 訳の鍵 `upstream-` は、server が `/api/board` の誤りの答えに書く訳（`src/upstream.rs`・`src/upstream/local_issues.rs`）。画面が組む所（`crates/app/src/i18n.rs` の `text`）の試験も使う。
 - `t-` の Key の課題は、repo の字では「t- の課題」（JSON の `peer` は `task`）と書く（ほかの道具の名を書かない決まり）。
 
